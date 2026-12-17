@@ -20,6 +20,8 @@ if str(ROOT) not in sys.path:
 
 from fastmcp import FastMCP
 
+from mcp_server.env import load_env
+
 from mcp_server.schemas import EligibilityCriteria, PatientProfile, ScreenMode, SplitName
 from mcp_server.tools import extract_eligibility as extract_tool
 from mcp_server.tools import evaluate_batch as evaluate_tool
@@ -44,8 +46,8 @@ def extract_eligibility(
     """Extract structured inclusion/exclusion criteria from protocol eligibility text.
 
     Returns criteria, risk flags, and verbatim citations. Default extractor is
-    rule-based and offline. extractor='llm' is a stub until the Anthropic path
-    is wired.
+    rule-based and offline. extractor='llm' calls Anthropic with a strict
+    JSON schema; citations must be exact spans of the protocol text.
     """
     criteria = extract_tool(protocol_text, protocol_id=protocol_id, extractor=extractor)
     return criteria.model_dump()
@@ -86,6 +88,7 @@ def evaluate_batch(
 
 
 def main() -> None:
+    load_env()
     transport = os.environ.get("MCP_TRANSPORT", "stdio")
     mcp.run(transport=transport)
 

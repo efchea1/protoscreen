@@ -11,8 +11,10 @@ Repository: `protoscreen` · Synthetic patients only · Apache 2.0
 > on both protocols. A template baseline that substitutes disease flags for lab
 > thresholds wrongly shuts out about four fifths of the patients the protocol
 > would enrol (CKD FNR 0.82; heart-failure FNR 0.85). The LLM extraction path
-> is **not wired** — it is a stub behind `extractor='llm'` so this repo runs
-> fully offline. All patient data are **synthetic**. Not for clinical use.
+> is implemented behind `extractor='llm'` (Anthropic, strict JSON schema,
+> citations must be exact spans of the protocol text) and is covered by mocked
+> tests. It is **not** the default, and it has **not** been scored on the
+> hold-out gold set. All patient data are **synthetic**. Not for clinical use.
 
 ProtoScreen is the patient-level counterpart to [LeftOut](https://github.com/efchea1/trial-eligibility-lens):
 LeftOut asks which groups trial rules shut out. ProtoScreen asks whether a
@@ -80,11 +82,15 @@ error — on data that can be shared, which means synthetic data.
    Pydantic schemas. Structured output only.
 8. **Approval-gated CLI** (`agent/cli.py`): deterministic router over the
    same tools. A final eligible/ineligible recommendation is held until
-   `--approve`.
+   `--approve`. `--extractor llm` selects the Anthropic path.
+9. **LLM extractor** (`mcp_server/llm_extract.py`): schema-constrained
+   Anthropic call behind `extractor='llm'`. Citations that are not exact
+   spans of the protocol are rejected. Default remains rule-based.
 
-LLM extraction (`mcp_server/llm_extract.py`) is the next milestone. The
-evaluation contract is already frozen: tune only on development, score
-only on hold-out.
+LLM extraction (`mcp_server/llm_extract.py`) is available as
+`extractor='llm'`. The evaluation contract is frozen: the committed
+hold-out figures are still rule-based vs template. Tune the LLM only on
+development before scoring hold-out.
 
 ```
 protocol text ──extract_eligibility──► structured criteria + citations
@@ -117,9 +123,30 @@ python -m mcp_server.server
 # Approval-gated CLI
 python agent/cli.py "screen SYN-03001 on hf-sglt2"
 python agent/cli.py "screen SYN-03001 on hf-sglt2" --approve
+python agent/cli.py "extract hf-sglt2" --extractor llm   # needs ANTHROPIC_API_KEY
 ```
 
-Python 3.11+. No API key is required for anything that currently runs.
+Python 3.11+. No API key is required for the rule-based extractor, tests,
+or evaluation suite.
+
+### API keys
+
+The Anthropic key is used only when you pass `extractor='llm'`.
+
+- Put the real key in a `.env` file at the project root (`ANTHROPIC_API_KEY=...`).
+- **Never commit `.env`.** It is gitignored. `.dockerignore` also excludes it
+  so a local key cannot be baked into an image.
+- `.env.example` is a template with empty placeholders only. Copy it to
+  `.env`; do not paste a real key into `.env.example`.
+- The client reads the key from the environment at call time. It does not
+  store the key on the client object, log it, or include it in error
+  messages. If the key is missing, you get a short instruction to set
+  `ANTHROPIC_API_KEY`, not a partial key.
+
+```bash
+copy .env.example .env   # Windows
+# then edit .env and add ANTHROPIC_API_KEY=...
+```
 
 Reproduce the committed CSV:
 
@@ -263,25 +290,22 @@ or more than two protocols.
 
 ---
 
-## 9. What I'd still build next (when Claude is back)
+## 9. What I'd still build next
 
-The evaluation contract is frozen. The next model should not relabel the
-hold-out set.
+The evaluation contract is frozen. Do not relabel the hold-out set.
 
-1. Implement `mcp_server/llm_extract.py` with Anthropic, strict JSON
-   schema matching `EligibilityCriteria`, citations that must be spans of
-   the protocol text.
-2. Prompt-tune **only** on the 3,000 development patients. Score **only**
-   on the 500 hold-out gold set. Add a third column to section 5:
-   rule-based vs Claude vs (optional) a second model.
-3. Recalibrate `p_eligible` from the LLM's stated confidence, then re-plot
+1. Prompt-tune the LLM extractor **only** on the 3,000 development
+   patients. Score **only** on the 500 hold-out gold set. Add a third
+   column to section 5: rule-based vs Claude vs (optional) a second model.
+2. Recalibrate `p_eligible` from the LLM's stated confidence, then re-plot
    ECE.
-4. Optional Streamlit / Amplify demo that calls the same tools.
-5. Replace `agent/cli.py`'s regex router with a real tool-calling loop,
+3. Optional Streamlit / Amplify demo that calls the same tools.
+4. Replace `agent/cli.py`'s regex router with a real tool-calling loop,
    keeping the `--approve` gate.
 
-Handoff details for that work are in [`docs/methods.md`](docs/methods.md)
-section 4 and `mcp_server/llm_extract.py`.
+The LLM path lives in [`mcp_server/llm_extract.py`](mcp_server/llm_extract.py)
+and [`mcp_server/llm_client.py`](mcp_server/llm_client.py). Methods:
+[`docs/methods.md`](docs/methods.md) section 4.
 
 ---
 

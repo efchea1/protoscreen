@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from mcp_server.cohort import load_gold, load_patients
+from mcp_server.env import load_env
 from mcp_server.schemas import PatientProfile
 from mcp_server.tools import extract_protocol, screen_one
 
@@ -36,26 +37,37 @@ def _load_patient(patient_id: str) -> PatientProfile:
     raise SystemExit(f"Unknown patient_id {patient_id}")
 
 
-def route(query: str) -> dict:
+def route(query: str, extractor: str = "rule_based") -> dict:
     text = query.strip()
     lowered = text.lower()
     protocol_id = "ckd-sglt2" if "ckd" in lowered else "hf-sglt2"
+    if "llm" in lowered:
+        extractor = "llm"
     patient_match = re.search(r"SYN-\d{5}", text, re.IGNORECASE)
     if patient_match:
         patient = _load_patient(patient_match.group(0).upper())
-        criteria = extract_protocol(protocol_id)
+        criteria = extract_protocol(protocol_id, extractor=extractor)
         result = screen_one(patient, criteria, mode="precise")
         return {
             "tool": "screen_patient",
             "protocol_id": protocol_id,
+            "extractor": extractor,
             "result": result.model_dump(),
         }
     if "extract" in lowered:
         from mcp_server.paths import load_protocol_text
         from mcp_server.tools import extract_eligibility
 
-        criteria = extract_eligibility(load_protocol_text(protocol_id), protocol_id=protocol_id)
-        return {"tool": "extract_eligibility", "criteria": criteria.model_dump()}
+        criteria = extract_eligibility(
+            load_protocol_text(protocol_id),
+            protocol_id=protocol_id,
+            extractor=extractor,
+        )
+        return {
+            "tool": "extract_eligibility",
+            "extractor": extractor,
+            "criteria": criteria.model_dump(),
+        }
     if "evaluate" in lowered:
         from mcp_server.tools import evaluate_batch
 
@@ -73,13 +85,20 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="ProtoScreen approval-gated CLI")
     parser.add_argument("query")
     parser.add_argument(
+        "--extractor",
+        choices=("rule_based", "llm"),
+        default="rule_based",
+        help="rule_based (default, offline) or llm (requires ANTHROPIC_API_KEY).",
+    )
+    parser.add_argument(
         "--approve",
         action="store_true",
         help="Required to print a final eligible/ineligible recommendation.",
     )
     args = parser.parse_args()
+    load_env()
     print(DISCLAIMER)
-    payload = route(args.query)
+    payload = route(args.query, extractor=args.extractor)
     if payload.get("tool") == "screen_patient" and not args.approve:
         preview = {
             "tool": payload["tool"],

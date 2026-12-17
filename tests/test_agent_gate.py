@@ -29,5 +29,6 @@ def test_screen_route_mentions_patient(monkeypatch) -> None:
     monkeypatch.setattr("agent.cli._load_patient", fake_load)
     payload = route("Please screen SYN-03001 on the heart failure protocol")
     assert payload["tool"] == "screen_patient"
+    assert payload["extractor"] == "rule_based"
     expected = screen_one(patient, extract_protocol("hf-sglt2")).eligible
     assert payload["result"]["eligible"] is expected

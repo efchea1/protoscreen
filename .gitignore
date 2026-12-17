@@ -16,10 +16,20 @@ build/
 venv/
 env/
 
-# Secrets
+# Secrets — never commit keys or local env files
 .env
+*.env
 .env.*
 !.env.example
+.envrc
+.secrets
+.secrets.*
+secrets.yaml
+secrets.yml
+credentials.json
+**/credentials.json
+*.pem
+.netrc
 
 # OS / editor
 .DS_Store

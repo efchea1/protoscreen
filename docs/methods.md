@@ -146,9 +146,17 @@ criterion that has become “commonly accepted over time or used as a
 template across trials” without an objective threshold. Confidence is
 fixed at 0.88 (overconfident by construction).
 
-The LLM extractor (`mcp_server/llm_extract.py`) is a stub. It must not
-be used to score the hold-out set until it is implemented and the
-development/hold-out contract above is kept.
+**LLM extractor** (`mcp_server/llm_extract.py`): optional path selected
+with `extractor='llm'`. Calls an `LLMClient` (Anthropic by default,
+swappable) with a JSON schema matching the criteria model. After the
+call, every citation is required to be an exact substring of the
+protocol text; paraphrases are rejected. The model is not allowed to
+set `extractor`; the server stamps `extractor="llm"`.
+
+This path must be prompt-tuned only on the development split. The
+committed hold-out report in `reports/` is still the rule-based /
+template comparison. Do not replace those figures with an LLM score
+until that contract is kept.
 
 ## 5. Metrics
 
