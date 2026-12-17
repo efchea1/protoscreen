@@ -42,3 +42,4 @@ Thumbs.db
 
 # Optional local eval dumps (committed reports live in reports/ and docs/figures/)
 *.tmp
+reports/tuning/

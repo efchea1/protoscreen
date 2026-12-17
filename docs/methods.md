@@ -153,10 +153,14 @@ call, every citation is required to be an exact substring of the
 protocol text; paraphrases are rejected. The model is not allowed to
 set `extractor`; the server stamps `extractor="llm"`.
 
-This path must be prompt-tuned only on the development split. The
-committed hold-out report in `reports/` is still the rule-based /
+This path must be prompt-tuned only on the development split.
+`evaluation/tune_llm.py` samples development patients, screens them with
+LLM-extracted criteria, and reports accuracy / FNR / error patterns. It
+refuses hold-out ids and does not read `evaluation_gold_set.csv`.
+
+The committed hold-out report in `reports/` is still the rule-based /
 template comparison. Do not replace those figures with an LLM score
-until that contract is kept.
+until development tuning is done and the hold-out is scored once.
 
 ## 5. Metrics
 

@@ -23,6 +23,13 @@ GOLD_ELIGIBLE_COLUMN = {
     "ckd-sglt2": "gold_eligible_ckd",
 }
 
+GOLD_REASON_COLUMN = {
+    "hf-sglt2": "gold_reason_hf",
+    "ckd-sglt2": "gold_reason_ckd",
+}
+
+TUNING_DIR = REPORTS_DIR / "tuning"
+
 
 def read_text(path: Path) -> str:
     return path.read_text(encoding="utf-8")
