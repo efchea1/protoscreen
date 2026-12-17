@@ -1,0 +1,304 @@
+# ProtoScreen
+
+**Protocol risk and eligibility screener, with equity and calibration evaluation.**
+
+Repository: `protoscreen` · Synthetic patients only · Apache 2.0
+
+> **Status (December 17, 2026):** the synthetic cohort (n = 3,500, seed 42), two
+> evaluation protocols, gold labels on a 500-patient hold-out, a FastMCP server
+> with three structured tools, and the evaluation suite are in place. Rule-based
+> extraction plus precise screening recovers the gold labels with accuracy 1.00
+> on both protocols. A template baseline that substitutes disease flags for lab
+> thresholds wrongly shuts out about four fifths of the patients the protocol
+> would enrol (CKD FNR 0.82; heart-failure FNR 0.85). The LLM extraction path
+> is **not wired** — it is a stub behind `extractor='llm'` so this repo runs
+> fully offline. All patient data are **synthetic**. Not for clinical use.
+
+ProtoScreen is the patient-level counterpart to [LeftOut](https://github.com/efchea1/trial-eligibility-lens):
+LeftOut asks which groups trial rules shut out. ProtoScreen asks whether a
+screening pipeline applies those rules accurately, evenly, and with honest
+confidence.
+
+---
+
+## 1. The problem
+
+Eligibility text in a protocol is unstructured. Sponsors, sites and
+now language-model agents have to turn it into a yes/no for each patient.
+Three things go wrong, and they are usually not measured together:
+
+1. **Accuracy.** A paraphrased kidney rule is applied as a binary CKD flag,
+   or an `EGFR` gene mention is read as `eGFR`.
+2. **Equity.** Those mistakes are not evenly distributed. A template "CKD
+   excluded" rule shuts out people who still meet the numeric eGFR cut;
+   poorly controlled diabetes is not the same as any diabetes. FDA's
+   December 2025 guidance notes that some criteria have become "commonly
+   accepted over time or used as a template across trials" without strong
+   justification
+   ([FDA, 2025](https://www.fda.gov/regulatory-information/search-fda-guidance-documents/enhancing-participation-clinical-trials-eligibility-criteria-enrollment-practices-and-trial-designs), p. 4).
+3. **Calibration.** A screener that is 88% sure and 15% correct is not
+   ready for an approval gate.
+
+The evidence that eligibility rules are doing this at the *trial* level is
+already public (Delaye et al., 2023; Colombijn et al., 2024; LeftOut,
+2026). The missing piece for an applied-AI portfolio is a **reproducible
+patient-level pipeline** that extracts criteria, screens a cohort, and
+publishes accuracy, subgroup false-negative rates and expected calibration
+error — on data that can be shared, which means synthetic data.
+
+---
+
+## 2. What I built
+
+1. **Synthetic cohort** (`data/generate_synthetic_patients.py`): 3,500
+   patients, seed 42. Age, sex, race/ethnicity; eight conditions with
+   logistic dependencies (obesity, diabetes, hypertension, CKD, prior MI,
+   heart failure, COPD, prior stroke); BMI, eGFR, HbA1c. Development
+   3,000 / hold-out 500. Methods: [`docs/methods.md`](docs/methods.md).
+2. **Two original protocol texts** (`protocols/`): SGLT2-style heart-failure
+   and CKD eligibility sections. Styled after publicly discussed trials
+   (DAPA-HF / EMPEROR-Reduced; DAPA-CKD / EMPA-KIDNEY). Not copied from
+   any sponsor protocol.
+3. **Gold labels** (`labeling/gold_rules.py`): independent Python encoding
+   of protocol intent. Not derived from the extractor. Hold-out file:
+   `data/evaluation_gold_set.csv`.
+4. **Extractor** (`mcp_server/extractor.py`): rule-based parse of inclusion
+   / exclusion text into Pydantic criteria with verbatim citations and
+   risk flags. `eGFR` is case-sensitive so `EGFR` (a gene) is not treated
+   as kidney function.
+5. **Screener** (`mcp_server/screener.py`):
+   - `precise` — apply the extracted numeric thresholds
+   - `template` — substitute `ckd` / `obesity` / `diabetes` flags for lab
+     cuts (the FDA "template" behaviour)
+6. **Evaluation suite** (`evaluation/`): accuracy, precision, recall, F1,
+   false-negative rate with Wilson 95% intervals; subgroups by sex,
+   race/ethnicity, age band, diabetes/CKD/heart failure; equity gaps;
+   reliability curves and ECE. `python evaluation/run_evaluation.py`
+   writes `reports/` and `docs/figures/`.
+7. **MCP server** (`mcp_server/server.py`): FastMCP tools
+   `extract_eligibility`, `screen_patient`, `evaluate_batch`. Strict
+   Pydantic schemas. Structured output only.
+8. **Approval-gated CLI** (`agent/cli.py`): deterministic router over the
+   same tools. A final eligible/ineligible recommendation is held until
+   `--approve`.
+
+LLM extraction (`mcp_server/llm_extract.py`) is the next milestone. The
+evaluation contract is already frozen: tune only on development, score
+only on hold-out.
+
+```
+protocol text ──extract_eligibility──► structured criteria + citations
+                                              │
+synthetic patient ──screen_patient────────────┤
+                                              ▼
+                                    eligible / ineligible
+                                    + confidence + p_eligible
+                                              │
+hold-out gold ──evaluate_batch────────────────┤
+                                              ▼
+                         accuracy · subgroup FNR · ECE
+```
+
+### Run it
+
+```bash
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+
+python data/generate_synthetic_patients.py
+python labeling/build_gold_set.py
+python -m pytest -q
+python evaluation/run_evaluation.py
+
+# MCP server (stdio)
+python -m mcp_server.server
+
+# Approval-gated CLI
+python agent/cli.py "screen SYN-03001 on hf-sglt2"
+python agent/cli.py "screen SYN-03001 on hf-sglt2" --approve
+```
+
+Python 3.11+. No API key is required for anything that currently runs.
+
+Reproduce the committed CSV:
+
+```bash
+python data/generate_synthetic_patients.py --check-only
+```
+
+---
+
+## 3. Screenshots
+
+Hold-out evaluation, 17 December 2026. CKD protocol, template vs precise.
+
+The template screener's false-negative rate by race/ethnicity on the CKD
+protocol. Groups with no gold-eligible patients are omitted. The generator
+does not model race-specific disease risk, so these gaps are sampling
+variation on top of a large overall FNR — not a claim about real-world
+disparity.
+
+![FNR by race, CKD template](docs/figures/fnr_race_ckd-sglt2_template.png)
+
+Reliability of `p_eligible` on the same protocol. Template (left): two
+confidence lumps, the "eligible" lump is overconfident (predicted ~0.88,
+observed ~0.50). Precise (right): decisions match gold, residual ECE is
+from a fixed 0.93/0.72 confidence schedule, not from wrong labels.
+
+![Reliability, CKD template](docs/figures/reliability_ckd-sglt2_template.png)
+![Reliability, CKD precise](docs/figures/reliability_ckd-sglt2_precise.png)
+
+---
+
+## 4. What broke, and the fix
+
+| Problem | How it showed up | Fix |
+|---|---|---|
+| `sklearn` would not import. A compiled extension failed with "An Application Control policy has blocked this file" (Smart App Control). | First `pytest` run: six collection errors, all in `sklearn.metrics`. | Temporarily computed accuracy / F1 / Brier in NumPy so the rest of the suite could run. Restored scikit-learn after Smart App Control was turned off. |
+| `EGFR` (a gene) vs `eGFR` (a kidney test). | The same confusion inflated LeftOut's kidney rate until it was made case-sensitive. ProtoScreen would have treated "EGFR mutation" as a kidney criterion. | `eGFR` matches case-sensitively; the full phrase "estimated glomerular filtration rate" is case-insensitive. Test: `test_egfr_not_confused_with_egfr_gene`. |
+| "Greater than" also matched "greater than or equal to". | An inclusion of eGFR ≥ 30 would have emitted both `ge` and `gt`. | Skip `gt` / `lt` when the line already contains "or equal", `≥` or `>=`. |
+| A CKD *range* plus the words "chronic kidney disease" required the binary flag as well. | Gold uses eGFR 20–90 as the operational definition. Extractor+screen would have failed every `ckd = 0` patient in range. | If a line already has an eGFR predicate, do not also require `ckd = 1`. |
+| FNR plots drew groups with no gold-eligible patients as zero. | The "Other" race bar on CKD looked like FNR = 0. It was undefined (0 eligible). | Skip groups with `fnr is None`. |
+
+Still open: the precise screener's ECE is not near zero, because confidence
+is a schedule (0.93, or 0.72 near a threshold), not a probability model.
+Fixing that without an LLM is a later pass. The HF protocol has only 13
+gold-eligible hold-out patients, so race gaps on HF are not estimated.
+
+---
+
+## 5. What I found
+
+Every figure in this section is from the committed hold-out set
+(`SYN-03001`–`SYN-03500`, n = 500) and the two bundled protocols. Gold
+labels are rule-based, not clinician-labelled. Do not cite these numbers
+as a property of real trials or real patients.
+
+Hold-out gold eligibility: **13 / 500** (2.6%) for `hf-sglt2`, **61 / 500**
+(12.2%) for `ckd-sglt2`. Heart failure is rare in this generator (4.6%
+prevalence), so the HF protocol is a low-yield screen — realistic, and
+underpowered for subgroup gaps.
+
+### Overall (hold-out)
+
+| Protocol | Mode | Accuracy | Precision | Recall | F1 | FNR | ECE |
+|---|---|---:|---:|---:|---:|---:|---:|
+| hf-sglt2 | precise | 1.000 | 1.000 | 1.000 | 1.000 | 0.000 | 0.085 |
+| hf-sglt2 | template | 0.978 | 1.000 | 0.154 | 0.267 | 0.846 | 0.098 |
+| ckd-sglt2 | precise | 1.000 | 1.000 | 1.000 | 1.000 | 0.000 | 0.090 |
+| ckd-sglt2 | template | 0.878 | 0.500 | 0.180 | 0.265 | 0.820 | 0.031 |
+
+Accuracy on the template HF path looks fine (0.978) because almost everyone
+is truly ineligible. The equity-relevant number is FNR: **11 of 13** gold-
+eligible HF patients are shut out. On CKD, **50 of 61**.
+
+### Where the template FNR comes from (CKD protocol)
+
+The template substitutes `ckd = 1` for "eGFR between 20 and 90". On the
+hold-out set that rule has FNR **0.00** among patients with the CKD flag
+(11/11 gold-eligible found) and FNR **1.00** among gold-eligible patients
+*without* the flag (50/50 missed). Diabetes-present FNR is 0.92 vs 0.68
+absent. That is the FDA "template" problem in one table: a binary disease
+flag is not the same as the numeric threshold the protocol wrote.
+
+Sex FNR on CKD template: female 0.79 (29 eligible), male 0.84 (32 eligible).
+Race FNR is not estimated with a minimum of 20 gold-eligible patients per
+group (only White has 37; Black 8, Hispanic 11, Asian 5, Other 0). The
+generator is race-blind, so a large race gap would have been a screener
+bug, not a prevalence effect.
+
+Full tables: [`reports/evaluation_report.md`](reports/evaluation_report.md).
+
+---
+
+## 6. Validation
+
+Gold labels and the extractor were written separately. Agreement is
+checked in `tests/test_gold_agreement.py` on a fresh 400-patient draw
+(seed 42): precise extract+screen must match `gold_eligible_hf` and
+`gold_eligible_ckd` for every row. The hold-out report above is the
+same comparison on the committed 500.
+
+`python data/generate_synthetic_patients.py --check-only` regenerates the
+cohort in memory and asserts it equals the committed CSV.
+
+22 tests cover generation bounds, extractor citations, the EGFR trap,
+precise vs template screening, Wilson intervals, ECE, the LLM stub, the
+approval gate, and a 25-row `evaluate_batch` smoke test. CI runs them on
+every push (`.github/workflows/tests.yml`).
+
+What this does **not** validate: an LLM extractor, clinician gold labels,
+or more than two protocols.
+
+---
+
+## 7. Known limitations
+
+- Fully synthetic patients. Simplified logits. No pregnancy, cancer
+  history, HIV, language, NYHA class, ejection fraction, or medications.
+- Disease models are race-blind. Race FNR gaps therefore cannot reflect
+  real prevalence differences; they can only reflect screener error.
+- Two short original protocols, not ClinicalTrials.gov text.
+- Gold labels are deterministic rules, not hand labels.
+- The template path is a designed baseline, so that equity and calibration
+  are measurable before LLM extraction exists. It is not a published
+  commercial screener.
+- Precise-mode ECE is leftover from a fixed confidence schedule.
+- Heart-failure gold-eligible n = 13 on hold-out: too small for subgroup
+  equity claims.
+- **Not for clinical use.**
+
+---
+
+## 8. Data and disclaimer
+
+- **Synthetic only.** Every `patient_id` is `SYN-#####`. There is no real
+  PHI in this repository. The generator does not start from a real cohort.
+- **Not medical advice.** ProtoScreen cannot tell anyone whether they
+  qualify for a trial. Only the trial team can decide that.
+- **Not affiliated** with FDA, NIH, ClinicalTrials.gov, or any trial
+  sponsor. Protocol texts are original evaluation fixtures.
+- Methods, seeds, logits and limitations: [`docs/methods.md`](docs/methods.md).
+
+---
+
+## 9. What I'd still build next (when Claude is back)
+
+The evaluation contract is frozen. The next model should not relabel the
+hold-out set.
+
+1. Implement `mcp_server/llm_extract.py` with Anthropic, strict JSON
+   schema matching `EligibilityCriteria`, citations that must be spans of
+   the protocol text.
+2. Prompt-tune **only** on the 3,000 development patients. Score **only**
+   on the 500 hold-out gold set. Add a third column to section 5:
+   rule-based vs Claude vs (optional) a second model.
+3. Recalibrate `p_eligible` from the LLM's stated confidence, then re-plot
+   ECE.
+4. Optional Streamlit / Amplify demo that calls the same tools.
+5. Replace `agent/cli.py`'s regex router with a real tool-calling loop,
+   keeping the `--approve` gate.
+
+Handoff details for that work are in [`docs/methods.md`](docs/methods.md)
+section 4 and `mcp_server/llm_extract.py`.
+
+---
+
+## Sources
+
+- US FDA. *Enhancing Participation in Clinical Trials — Eligibility
+  Criteria, Enrollment Practices, and Trial Designs.* Guidance for
+  Industry, Revision 1, December 2025. Docket FDA-2019-D-1264.
+- Delaye M, et al. *Cancer Medicine.* 2023;12:3172–3175.
+- Colombijn JMT, et al. *JAMA Network Open.* 2024;7(3):e240427.
+- McMurray JJV, et al. DAPA-HF. *N Engl J Med.* 2019;381:1995–2008
+  (public eligibility discussion; protocol text not copied).
+- Heerspink HJL, et al. DAPA-CKD. *N Engl J Med.* 2020;383:1436–1446
+  (public eligibility discussion; protocol text not copied).
+- LeftOut / trial-eligibility-lens: https://github.com/efchea1/trial-eligibility-lens
+- FastMCP: https://gofastmcp.com
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).

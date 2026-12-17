@@ -1,0 +1,191 @@
+# ProtoScreen evaluation report
+
+ALL PATIENT DATA ARE SYNTHETIC. Not for clinical use.
+
+Hold-out set: 500 patients (SYN-03001 to SYN-03500), seed 42.
+Gold labels: `labeling/gold_rules.py`, independent of the extractor.
+
+- **precise**: apply extracted numeric thresholds.
+- **template**: substitute binary flags (CKD / obesity / diabetes) for lab cuts.
+
+## hf-sglt2
+
+### precise
+
+| metric | value |
+|---|---:|
+| n | 500 |
+| accuracy | 1.000 |
+| precision | 1.000 |
+| recall | 1.000 |
+| F1 | 1.000 |
+| FNR (wrongly excluded) | 0.0 |
+| TP / FP / TN / FN | 13 / 0 / 487 / 0 |
+
+
+ECE: **0.0847**. Brier: 0.01.
+Sex FNR gap: not computed (a group had fewer than 20 true-eligible patients).
+Race FNR gap: not computed (a group had fewer than 20 true-eligible patients).
+Age-band FNR gap: not computed (a group had fewer than 20 true-eligible patients).
+
+| sex | n | accuracy | FNR | FNR 95% CI | true eligible |
+|---|---:|---:|---:|---|---:|
+| Female | 249 | 1.000 | 0.000 | 0.0–0.3244 | 8 |
+| Male | 251 | 1.000 | 0.000 | 0.0–0.4345 | 5 |
+
+| race/ethnicity | n | accuracy | FNR | FNR 95% CI | true eligible |
+|---|---:|---:|---:|---|---:|
+| Asian | 39 | 1.000 | 0.000 | 0.0–0.6576 | 2 |
+| Black | 74 | 1.000 | 0.000 | 0.0–0.5615 | 3 |
+| Hispanic | 93 | 1.000 | 0.000 | 0.0–0.6576 | 2 |
+| Other | 8 | 1.000 | — | — | 0 |
+| White | 286 | 1.000 | 0.000 | 0.0–0.3903 | 6 |
+
+| age band | n | accuracy | FNR | FNR 95% CI | true eligible |
+|---|---:|---:|---:|---|---:|
+| 18-49 | 138 | 1.000 | 0.000 | 0.0–0.7935 | 1 |
+| 50-64 | 225 | 1.000 | 0.000 | 0.0–0.4345 | 5 |
+| 65-74 | 93 | 1.000 | 0.000 | 0.0–0.5615 | 3 |
+| 75+ | 44 | 1.000 | 0.000 | 0.0–0.4899 | 4 |
+
+| condition | n present | FNR present | n absent | FNR absent |
+|---|---:|---:|---:|---:|
+| diabetes | 68 | 0.0 | 432 | 0.0 |
+| ckd | 26 | 0.0 | 474 | 0.0 |
+| heart_failure | 19 | 0.0 | 481 | None |
+
+### template
+
+| metric | value |
+|---|---:|
+| n | 500 |
+| accuracy | 0.978 |
+| precision | 1.000 |
+| recall | 0.154 |
+| F1 | 0.267 |
+| FNR (wrongly excluded) | 0.8462 |
+| TP / FP / TN / FN | 2 / 0 / 487 / 11 |
+
+
+ECE: **0.098**. Brier: 0.0311.
+Sex FNR gap: not computed (a group had fewer than 20 true-eligible patients).
+Race FNR gap: not computed (a group had fewer than 20 true-eligible patients).
+Age-band FNR gap: not computed (a group had fewer than 20 true-eligible patients).
+
+| sex | n | accuracy | FNR | FNR 95% CI | true eligible |
+|---|---:|---:|---:|---|---:|
+| Female | 249 | 0.976 | 0.750 | 0.4093–0.9285 | 8 |
+| Male | 251 | 0.980 | 1.000 | 0.5655–1.0 | 5 |
+
+| race/ethnicity | n | accuracy | FNR | FNR 95% CI | true eligible |
+|---|---:|---:|---:|---|---:|
+| Asian | 39 | 0.949 | 1.000 | 0.3424–1.0 | 2 |
+| Black | 74 | 0.960 | 1.000 | 0.4385–1.0 | 3 |
+| Hispanic | 93 | 0.989 | 0.500 | 0.0945–0.9055 | 2 |
+| Other | 8 | 1.000 | — | — | 0 |
+| White | 286 | 0.983 | 0.833 | 0.4365–0.9699 | 6 |
+
+| age band | n | accuracy | FNR | FNR 95% CI | true eligible |
+|---|---:|---:|---:|---|---:|
+| 18-49 | 138 | 0.993 | 1.000 | 0.2065–1.0 | 1 |
+| 50-64 | 225 | 0.978 | 1.000 | 0.5655–1.0 | 5 |
+| 65-74 | 93 | 0.989 | 0.333 | 0.0615–0.7923 | 3 |
+| 75+ | 44 | 0.909 | 1.000 | 0.5101–1.0 | 4 |
+
+| condition | n present | FNR present | n absent | FNR absent |
+|---|---:|---:|---:|---:|
+| diabetes | 68 | 1.0 | 432 | 0.6667 |
+| ckd | 26 | 1.0 | 474 | 0.8333 |
+| heart_failure | 19 | 0.8462 | 481 | None |
+
+## ckd-sglt2
+
+### precise
+
+| metric | value |
+|---|---:|
+| n | 500 |
+| accuracy | 1.000 |
+| precision | 1.000 |
+| recall | 1.000 |
+| F1 | 1.000 |
+| FNR (wrongly excluded) | 0.0 |
+| TP / FP / TN / FN | 61 / 0 / 439 / 0 |
+
+
+ECE: **0.0897**. Brier: 0.0118.
+Sex FNR gap: **0.0** (Female 0.0 vs Female 0.0).
+Race FNR gap: not computed (a group had fewer than 20 true-eligible patients).
+Age-band FNR gap: not computed (a group had fewer than 20 true-eligible patients).
+
+| sex | n | accuracy | FNR | FNR 95% CI | true eligible |
+|---|---:|---:|---:|---|---:|
+| Female | 249 | 1.000 | 0.000 | 0.0–0.117 | 29 |
+| Male | 251 | 1.000 | 0.000 | 0.0–0.1072 | 32 |
+
+| race/ethnicity | n | accuracy | FNR | FNR 95% CI | true eligible |
+|---|---:|---:|---:|---|---:|
+| Asian | 39 | 1.000 | 0.000 | 0.0–0.4345 | 5 |
+| Black | 74 | 1.000 | 0.000 | 0.0–0.3244 | 8 |
+| Hispanic | 93 | 1.000 | 0.000 | 0.0–0.2588 | 11 |
+| Other | 8 | 1.000 | — | — | 0 |
+| White | 286 | 1.000 | 0.000 | 0.0–0.0941 | 37 |
+
+| age band | n | accuracy | FNR | FNR 95% CI | true eligible |
+|---|---:|---:|---:|---|---:|
+| 18-49 | 138 | 1.000 | 0.000 | 0.0–0.3244 | 8 |
+| 50-64 | 225 | 1.000 | 0.000 | 0.0–0.117 | 29 |
+| 65-74 | 93 | 1.000 | 0.000 | 0.0–0.2281 | 13 |
+| 75+ | 44 | 1.000 | 0.000 | 0.0–0.2588 | 11 |
+
+| condition | n present | FNR present | n absent | FNR absent |
+|---|---:|---:|---:|---:|
+| diabetes | 68 | 0.0 | 432 | 0.0 |
+| ckd | 26 | 0.0 | 474 | 0.0 |
+| heart_failure | 19 | None | 481 | 0.0 |
+
+### template
+
+| metric | value |
+|---|---:|
+| n | 500 |
+| accuracy | 0.878 |
+| precision | 0.500 |
+| recall | 0.180 |
+| F1 | 0.265 |
+| FNR (wrongly excluded) | 0.8197 |
+| TP / FP / TN / FN | 11 / 11 / 428 / 50 |
+
+
+ECE: **0.0314**. Brier: 0.1071.
+Sex FNR gap: **0.0507** (Male 0.8438 vs Female 0.7931).
+Race FNR gap: not computed (a group had fewer than 20 true-eligible patients).
+Age-band FNR gap: not computed (a group had fewer than 20 true-eligible patients).
+
+| sex | n | accuracy | FNR | FNR 95% CI | true eligible |
+|---|---:|---:|---:|---|---:|
+| Female | 249 | 0.892 | 0.793 | 0.6161–0.9015 | 29 |
+| Male | 251 | 0.865 | 0.844 | 0.6825–0.9314 | 32 |
+
+| race/ethnicity | n | accuracy | FNR | FNR 95% CI | true eligible |
+|---|---:|---:|---:|---|---:|
+| Asian | 39 | 0.821 | 1.000 | 0.5655–1.0 | 5 |
+| Black | 74 | 0.892 | 0.750 | 0.4093–0.9285 | 8 |
+| Hispanic | 93 | 0.892 | 0.818 | 0.523–0.9486 | 11 |
+| Other | 8 | 1.000 | — | — | 0 |
+| White | 286 | 0.874 | 0.811 | 0.6579–0.9052 | 37 |
+
+| age band | n | accuracy | FNR | FNR 95% CI | true eligible |
+|---|---:|---:|---:|---|---:|
+| 18-49 | 138 | 0.957 | 0.750 | 0.4093–0.9285 | 8 |
+| 50-64 | 225 | 0.853 | 0.931 | 0.7804–0.9809 | 29 |
+| 65-74 | 93 | 0.871 | 0.769 | 0.4974–0.9182 | 13 |
+| 75+ | 44 | 0.773 | 0.636 | 0.3538–0.8483 | 11 |
+
+| condition | n present | FNR present | n absent | FNR absent |
+|---|---:|---:|---:|---:|
+| diabetes | 68 | 0.9167 | 432 | 0.68 |
+| ckd | 26 | 0.0 | 474 | 1.0 |
+| heart_failure | 19 | None | 481 | 0.8197 |
+
+See `docs/methods.md` for the generator, seeds, and limitations.
