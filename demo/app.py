@@ -68,15 +68,19 @@ _CSS = """
 <style>
     .block-container { padding-top: 1.15rem; padding-bottom: 3rem; max-width: 1180px; }
     footer { visibility: hidden; }
-    .disclaimer-banner {
-        background: #3B1414;
-        color: #FDECEC;
-        padding: 0.8rem 1.05rem;
-        border-radius: 10px;
-        font-weight: 650;
-        letter-spacing: 0.01em;
-        border: 1px solid #7F1D1D;
-        margin-bottom: 0.35rem;
+    div[data-testid="stAlert"] {
+        white-space: normal !important;
+        overflow: visible !important;
+    }
+    div[data-testid="stAlert"] [data-testid="stMarkdownContainer"],
+    div[data-testid="stAlert"] p,
+    div[data-testid="stAlert"] span {
+        white-space: normal !important;
+        overflow: visible !important;
+        text-overflow: unset !important;
+        overflow-wrap: anywhere !important;
+        word-break: break-word !important;
+        line-height: 1.45 !important;
     }
     .badge-eligible, .badge-ineligible {
         display: inline-block;
@@ -184,7 +188,7 @@ def _clear_llm_cache(protocol_id: str) -> None:
 
 
 def _render_disclaimer() -> None:
-    st.markdown(f'<div class="disclaimer-banner">{DISCLAIMER}</div>', unsafe_allow_html=True)
+    st.error(DISCLAIMER)
 
 
 def _render_about() -> None:
