@@ -18,9 +18,15 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from mcp_server.env import MissingAPIKeyError, get_anthropic_api_key
+from mcp_server.env import MissingAPIKeyError, get_anthropic_api_key, get_openai_api_key
 from mcp_server.extractor import _risk_flag
-from mcp_server.llm_client import AnthropicLLMClient, LLMClient
+from mcp_server.llm_client import (
+    AnthropicLLMClient,
+    DEFAULT_LLM2_PROVIDER,
+    DEFAULT_OPENAI_MODEL,
+    LLMClient,
+    OpenAILLMClient,
+)
 from mcp_server.schemas import (
     CONDITION_FIELDS,
     NUMERIC_FIELDS,
@@ -127,16 +133,48 @@ def default_client() -> LLMClient:
     return AnthropicLLMClient(model=model)
 
 
+def llm2_provider() -> str:
+    return (os.getenv("LLM2_PROVIDER") or DEFAULT_LLM2_PROVIDER).strip().lower()
+
+
+def default_llm2_client() -> LLMClient:
+    """Second-model client. Default OpenAI; Anthropic model 2 is opt-in."""
+    provider = llm2_provider()
+    if provider in {"openai", "gpt"}:
+        if not get_openai_api_key():
+            raise MissingAPIKeyError(
+                "LLM2 extraction requires OPENAI_API_KEY. "
+                "Put the key in a local .env file at the project root "
+                "(never commit it) or export it in the shell. "
+                "Set LLM2_PROVIDER=anthropic and ANTHROPIC_MODEL_2 to use a "
+                "second Anthropic model instead. Rule-based remains default."
+            )
+        model = os.getenv("OPENAI_MODEL") or DEFAULT_OPENAI_MODEL
+        return OpenAILLMClient(model=model)
+    if provider in {"anthropic", "claude"}:
+        if not get_anthropic_api_key():
+            raise MissingAPIKeyError(
+                "LLM2 with LLM2_PROVIDER=anthropic requires ANTHROPIC_API_KEY. "
+                "Set ANTHROPIC_MODEL_2 to a model other than the first LLM."
+            )
+        model = os.getenv("ANTHROPIC_MODEL_2") or "claude-haiku-4-5"
+        return AnthropicLLMClient(model=model)
+    raise ValueError("LLM2_PROVIDER must be 'openai' or 'anthropic'")
+
+
 def extract_eligibility_llm(
     protocol_text: str,
     protocol_id: str | None = None,
     client: LLMClient | None = None,
+    extractor: str = "llm",
 ) -> EligibilityCriteria:
     """Protocol text → EligibilityCriteria via a schema-constrained LLM call."""
+    if extractor not in {"llm", "llm2"}:
+        raise ValueError("extractor must be 'llm' or 'llm2'")
     if len(protocol_text.strip()) < 20:
         raise LLMExtractionError("protocol_text is too short to extract")
 
-    llm = client or default_client()
+    llm = client or (default_llm2_client() if extractor == "llm2" else default_client())
     user = (
         "Extract structured inclusion and exclusion criteria from this protocol.\n\n"
         f"{protocol_text}"
@@ -168,6 +206,6 @@ def extract_eligibility_llm(
         inclusion=inclusion,
         exclusion=exclusion,
         risk_flags=flags,
-        extractor="llm",
+        extractor=extractor,
         notes=notes,
     )

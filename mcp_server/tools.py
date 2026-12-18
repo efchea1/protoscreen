@@ -29,10 +29,12 @@ def extract_eligibility(
     extractor: str = "rule_based",
 ) -> EligibilityCriteria:
     """Protocol text → structured inclusion/exclusion criteria + risk flags + citations."""
-    if extractor == "llm":
-        return extract_eligibility_llm(protocol_text, protocol_id=protocol_id)
+    if extractor in {"llm", "llm2"}:
+        return extract_eligibility_llm(
+            protocol_text, protocol_id=protocol_id, extractor=extractor
+        )
     if extractor != "rule_based":
-        raise ValueError("extractor must be 'rule_based' or 'llm'")
+        raise ValueError("extractor must be 'rule_based', 'llm', or 'llm2'")
     return extract_from_text(protocol_text, protocol_id=protocol_id)
 
 
@@ -70,14 +72,15 @@ def evaluate_batch(
     """Run screening on a cohort slice and return aggregate metrics.
 
     Default extractor is rule-based. `extractor='llm'` is the one-shot
-    hold-out LLM path (`evaluation/score_llm_holdout.py`). This function
-    never writes the gold CSV.
+    hold-out LLM path (`evaluation/score_llm_holdout.py`). `extractor='llm2'`
+    is the optional second-model path (`evaluation/score_llm2_holdout.py`).
+    This function never writes the gold CSV.
     """
     if protocol_id not in PROTOCOL_FILES:
         known = ", ".join(sorted(PROTOCOL_FILES))
         raise ValueError(f"Unknown protocol_id {protocol_id!r}. Known: {known}")
-    if extractor not in {"rule_based", "llm"}:
-        raise ValueError("extractor must be 'rule_based' or 'llm'")
+    if extractor not in {"rule_based", "llm", "llm2"}:
+        raise ValueError("extractor must be 'rule_based', 'llm', or 'llm2'")
 
     gold_col = _gold_column(protocol_id)
     if split == "holdout":

@@ -292,6 +292,19 @@ of all 500 hold-out patients. JSON: `hf-sglt2_llm.json`, `ckd-sglt2_llm.json`.
 | hf-sglt2 | 500 | 1.000 | 1.000 | 1.000 | 1.000 | 0.0 | 0.0797 | 13 / 0 / 487 / 0 |
 | ckd-sglt2 | 500 | 1.000 | 1.000 | 1.000 | 1.000 | 0.0 | 0.0897 | 61 / 0 / 439 / 0 |
 
+## LLM2 extractor (optional second model, single hold-out evaluation)
+
+Not cross-validation. Gold labels were read and not rewritten. First-LLM
+JSON was not overwritten. Default provider is OpenAI; this run used
+Anthropic `claude-haiku-4-5` (`LLM2_PROVIDER=anthropic`). One extract per
+protocol, then precise screening of all 500 hold-out patients. JSON:
+`hf-sglt2_llm2.json`, `ckd-sglt2_llm2.json`.
+
+| protocol | n | accuracy | precision | recall | F1 | FNR | ECE | TP / FP / TN / FN |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| hf-sglt2 | 500 | 1.000 | 1.000 | 1.000 | 1.000 | 0.0 | 0.0847 | 13 / 0 / 487 / 0 |
+| ckd-sglt2 | 500 | 1.000 | 1.000 | 1.000 | 1.000 | 0.0 | 0.0897 | 61 / 0 / 439 / 0 |
+
 ## Isotonic calibration (fit on development, ECE on hold-out)
 
 Not cross-validation. Fit split = development (n = 3,000). Eval split =

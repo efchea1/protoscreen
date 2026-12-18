@@ -168,6 +168,13 @@ call, every citation is required to be an exact substring of the
 protocol text; paraphrases are rejected. The model is not allowed to
 set `extractor`; the server stamps `extractor="llm"`.
 
+**LLM2 extractor** (`extractor='llm2'`): optional second model. Default
+provider is OpenAI (`OPENAI_API_KEY`, `OPENAI_MODEL`). Set
+`LLM2_PROVIDER=anthropic` and `ANTHROPIC_MODEL_2` for a second Anthropic
+model. The project runs without that key. One-shot hold-out scoring:
+`evaluation/score_llm2_holdout.py`. It does not rewrite gold or the first
+LLM JSON.
+
 This path must be prompt-tuned only on the development split.
 `evaluation/tune_llm.py` samples development patients, screens them with
 LLM-extracted criteria, and reports accuracy / FNR / error patterns. It

@@ -152,6 +152,14 @@ def test_missing_api_key(monkeypatch) -> None:
         extract_eligibility(PROTOCOL, extractor="llm")
 
 
+def test_missing_openai_key_for_llm2(monkeypatch) -> None:
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.setenv("LLM2_PROVIDER", "openai")
+    with pytest.raises(MissingAPIKeyError) as err:
+        extract_eligibility(PROTOCOL, extractor="llm2")
+    assert "OPENAI_API_KEY" in str(err.value)
+
+
 def test_require_exact_span() -> None:
     assert require_exact_span(PROTOCOL, "Documented heart failure.") == "Documented heart failure."
     with pytest.raises(CitationMismatchError):

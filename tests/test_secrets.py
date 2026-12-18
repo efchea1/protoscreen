@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import pytest
 
-from mcp_server.env import get_anthropic_api_key
-from mcp_server.llm_client import AnthropicLLMClient
+from mcp_server.env import get_anthropic_api_key, get_openai_api_key
+from mcp_server.llm_client import AnthropicLLMClient, OpenAILLMClient
 from mcp_server.llm_extract import MissingAPIKeyError, extract_eligibility_llm
 
 
@@ -38,3 +38,20 @@ def test_missing_key_message_does_not_include_env_value(monkeypatch) -> None:
     with pytest.raises(MissingAPIKeyError) as err:
         extract_eligibility_llm(PROTOCOL)
     assert "sk-" not in str(err.value).lower()
+
+
+def test_openai_whitespace_key_is_missing(monkeypatch) -> None:
+    monkeypatch.setenv("OPENAI_API_KEY", "   ")
+    assert get_openai_api_key() is None
+    monkeypatch.setenv("LLM2_PROVIDER", "openai")
+    with pytest.raises(MissingAPIKeyError) as err:
+        extract_eligibility_llm(PROTOCOL, extractor="llm2")
+    assert "OPENAI_API_KEY" in str(err.value)
+    assert "   " not in str(err.value)
+
+
+def test_openai_client_repr_hides_key(monkeypatch) -> None:
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-live-secret")
+    client = OpenAILLMClient()
+    assert "sk-live-secret" not in repr(client)
+    assert "api_key" not in vars(client)

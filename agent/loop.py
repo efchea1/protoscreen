@@ -50,7 +50,7 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                 },
                 "extractor": {
                     "type": "string",
-                    "enum": ["rule_based", "llm"],
+                    "enum": ["rule_based", "llm", "llm2"],
                     "description": "rule_based (default, offline) or llm.",
                 },
                 "protocol_text": {
@@ -84,7 +84,7 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                 },
                 "extractor": {
                     "type": "string",
-                    "enum": ["rule_based", "llm"],
+                    "enum": ["rule_based", "llm", "llm2"],
                 },
             },
             "required": ["patient_id", "protocol_id"],
@@ -114,7 +114,7 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                 "max_patients": {"type": "integer", "minimum": 1},
                 "extractor": {
                     "type": "string",
-                    "enum": ["rule_based", "llm"],
+                    "enum": ["rule_based", "llm", "llm2"],
                 },
             },
             "required": ["protocol_id"],
@@ -263,8 +263,8 @@ def hold_for_approval(payload: dict[str, Any]) -> dict[str, Any]:
 
 def _default_extractor(args: dict[str, Any], fallback: str) -> str:
     value = args.get("extractor") or fallback
-    if value not in {"rule_based", "llm"}:
-        raise ValueError("extractor must be 'rule_based' or 'llm'")
+    if value not in {"rule_based", "llm", "llm2"}:
+        raise ValueError("extractor must be 'rule_based', 'llm', or 'llm2'")
     return value
 
 

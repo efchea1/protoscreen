@@ -20,8 +20,10 @@ Repository: `protoscreen` · Synthetic patients only · Apache 2.0
 > on both protocols (accuracy 1.000, FNR 0.0). Those development figures
 > are **not** hold-out scores. The frozen 500-patient gold set was then
 > scored **once** with the LLM extractor (precise screen): accuracy 1.000,
-> FNR 0.0 on both protocols. That is a single hold-out evaluation, not
-> cross-validation. Gold labels were not relabelled. Isotonic calibration
+> FNR 0.0 on both protocols. An optional second model (`extractor='llm2'`,
+> OpenAI by default; this score used Anthropic Haiku) was scored **once**
+> on the same frozen 500: accuracy 1.000, FNR 0.0. That is a single hold-out
+> evaluation, not cross-validation. Gold labels were not relabelled. Isotonic calibration
 > of `p_eligible` is fit on development only; hold-out precise/LLM ECE
 > falls to 0.000. A Streamlit demo
 > screens development patients with the same tools — live at
@@ -141,8 +143,8 @@ error — on data that can be shared, which means synthetic data.
 
 LLM extraction (`mcp_server/llm_extract.py`) is available as
 `extractor='llm'`. The evaluation contract is frozen: gold labels are
-not relabelled. The committed hold-out table now has three columns —
-rule-based precise, template, and one LLM score.
+not relabelled. The committed hold-out table now has four columns —
+rule-based precise, template, LLM, and optional LLM2.
 
 ```
 protocol text ──extract_eligibility──► structured criteria + citations
@@ -187,6 +189,9 @@ python evaluation/tune_llm.py --protocol ckd-sglt2 --n 50 --seed 42
 # One-shot LLM score on the frozen hold-out (does not rewrite gold)
 python evaluation/score_llm_holdout.py
 
+# Optional second-model hold-out score (OPENAI_API_KEY, or LLM2_PROVIDER=anthropic)
+python evaluation/score_llm2_holdout.py
+
 # Isotonic calibration fit on development, ECE reported on hold-out
 python evaluation/run_calibration.py
 
@@ -214,7 +219,9 @@ app shows; it never scores the hold-out gold set.
 ### API keys
 
 The Anthropic key is used only for `extractor='llm'` (CLI, MCP, or the
-demo's LLM / Compare modes). Rule-based screening does not need it.
+demo's LLM / Compare modes). `extractor='llm2'` is optional and defaults
+to OpenAI (`OPENAI_API_KEY`); `LLM2_PROVIDER=anthropic` uses a second
+Anthropic model instead. Rule-based screening does not need any key.
 
 - **Local:** put the real key in a `.env` file at the project root
   (`ANTHROPIC_API_KEY=...`).
@@ -345,6 +352,10 @@ plus the precise screener, scored once
 (`python evaluation/score_llm_holdout.py`). JSON:
 [`reports/hf-sglt2_llm.json`](reports/hf-sglt2_llm.json),
 [`reports/ckd-sglt2_llm.json`](reports/ckd-sglt2_llm.json).
+The optional LLM2 column is one extract with `extractor='llm2'` plus the
+precise screener (`python evaluation/score_llm2_holdout.py`). JSON:
+[`reports/hf-sglt2_llm2.json`](reports/hf-sglt2_llm2.json),
+[`reports/ckd-sglt2_llm2.json`](reports/ckd-sglt2_llm2.json).
 
 Hold-out gold eligibility: **13 / 500** (2.6%) for `hf-sglt2`, **61 / 500**
 (12.2%) for `ckd-sglt2`. Heart failure is rare in this generator (4.6%
@@ -353,22 +364,22 @@ underpowered for subgroup gaps.
 
 ### Overall (hold-out)
 
-| Protocol | Metric | Rule-based precise | Template | LLM |
-|---|---|---:|---:|---:|
-| hf-sglt2 | Accuracy | 1.000 | 0.978 | 1.000 |
-| hf-sglt2 | Precision | 1.000 | 1.000 | 1.000 |
-| hf-sglt2 | Recall | 1.000 | 0.154 | 1.000 |
-| hf-sglt2 | F1 | 1.000 | 0.267 | 1.000 |
-| hf-sglt2 | FNR | 0.000 | 0.846 | 0.000 |
-| hf-sglt2 | ECE (uncalibrated) | 0.085 | 0.098 | 0.080 |
-| hf-sglt2 | ECE (isotonic) | 0.000 | 0.003 | 0.000 |
-| ckd-sglt2 | Accuracy | 1.000 | 0.878 | 1.000 |
-| ckd-sglt2 | Precision | 1.000 | 0.500 | 1.000 |
-| ckd-sglt2 | Recall | 1.000 | 0.180 | 1.000 |
-| ckd-sglt2 | F1 | 1.000 | 0.265 | 1.000 |
-| ckd-sglt2 | FNR | 0.000 | 0.820 | 0.000 |
-| ckd-sglt2 | ECE (uncalibrated) | 0.090 | 0.031 | 0.090 |
-| ckd-sglt2 | ECE (isotonic) | 0.000 | 0.007 | 0.000 |
+| Protocol | Metric | Rule-based precise | Template | LLM | LLM2 |
+|---|---|---:|---:|---:|---:|
+| hf-sglt2 | Accuracy | 1.000 | 0.978 | 1.000 | 1.000 |
+| hf-sglt2 | Precision | 1.000 | 1.000 | 1.000 | 1.000 |
+| hf-sglt2 | Recall | 1.000 | 0.154 | 1.000 | 1.000 |
+| hf-sglt2 | F1 | 1.000 | 0.267 | 1.000 | 1.000 |
+| hf-sglt2 | FNR | 0.000 | 0.846 | 0.000 | 0.000 |
+| hf-sglt2 | ECE (uncalibrated) | 0.085 | 0.098 | 0.080 | 0.085 |
+| hf-sglt2 | ECE (isotonic) | 0.000 | 0.003 | 0.000 | — |
+| ckd-sglt2 | Accuracy | 1.000 | 0.878 | 1.000 | 1.000 |
+| ckd-sglt2 | Precision | 1.000 | 0.500 | 1.000 | 1.000 |
+| ckd-sglt2 | Recall | 1.000 | 0.180 | 1.000 | 1.000 |
+| ckd-sglt2 | F1 | 1.000 | 0.265 | 1.000 | 1.000 |
+| ckd-sglt2 | FNR | 0.000 | 0.820 | 0.000 | 0.000 |
+| ckd-sglt2 | ECE (uncalibrated) | 0.090 | 0.031 | 0.090 | 0.090 |
+| ckd-sglt2 | ECE (isotonic) | 0.000 | 0.007 | 0.000 | — |
 
 LLM here means extractor=`llm` + precise screening. It matches rule-based
 precise on this frozen set (accuracy 1.000, FNR 0.0; TP/TN 13/487 on HF,
@@ -376,6 +387,13 @@ precise on this frozen set (accuracy 1.000, FNR 0.0; TP/TN 13/487 on HF,
 schedule, not wrong labels. Heart-failure LLM uncalibrated ECE is 0.080 vs
 rule-based 0.085 because the model encoded the age range as one `between`
 predicate.
+
+LLM2 is extractor=`llm2` + precise screening, scored once on the same
+frozen 500 (TP/TN 13/487 on HF, 61/439 on CKD). Default provider is
+OpenAI (`OPENAI_API_KEY`). This committed score used Anthropic
+`claude-haiku-4-5` (`LLM2_PROVIDER=anthropic`) because no OpenAI key was
+set. Isotonic ECE was not refit for LLM2. The first LLM JSON files were
+not overwritten.
 
 **Calibration is fit on development only** (n = 3,000), then applied to
 this hold-out. Isotonic regression maps each raw `p_eligible` mass to the
@@ -476,10 +494,10 @@ score on the frozen 500, not a nested model-selection loop.
 ## 9. What I'd still build next
 
 The evaluation contract is frozen. Do not relabel the hold-out set.
-The LLM extractor has been scored **once** on the frozen 500. Isotonic
-`p_eligible` calibration is fit on development and reported on hold-out.
-
-1. Optional second-model column on the same frozen gold (do not relabel).
+The first LLM extractor and the optional second model (`llm2`) have each
+been scored **once** on the frozen 500. Isotonic `p_eligible` calibration
+is fit on development and reported on hold-out. No further hold-out
+columns unless a new model is scored once without relabelling gold.
 
 The LLM path lives in [`mcp_server/llm_extract.py`](mcp_server/llm_extract.py)
 and [`mcp_server/llm_client.py`](mcp_server/llm_client.py). Methods:

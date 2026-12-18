@@ -16,9 +16,11 @@ from typing import Any, Protocol
 
 from pydantic import BaseModel
 
-from mcp_server.env import MissingAPIKeyError, get_anthropic_api_key
+from mcp_server.env import MissingAPIKeyError, get_anthropic_api_key, get_openai_api_key
 
 DEFAULT_MODEL = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-4-5")
+DEFAULT_OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o")
+DEFAULT_LLM2_PROVIDER = os.getenv("LLM2_PROVIDER", "openai")
 
 
 class LLMClient(Protocol):
@@ -106,3 +108,65 @@ class AnthropicLLMClient:
         if not chunks:
             raise ValueError("Anthropic returned no parsed JSON and no text blocks")
         return parse_json_object("\n".join(chunks))
+
+
+class OpenAILLMClient:
+    """OpenAI Chat Completions API returning a JSON object. Optional llm2 path."""
+
+    def __init__(self, model: str | None = None) -> None:
+        self.model = model or os.getenv("OPENAI_MODEL") or DEFAULT_OPENAI_MODEL
+
+    def __repr__(self) -> str:
+        return f"OpenAILLMClient(model={self.model!r})"
+
+    def complete_json(
+        self,
+        *,
+        system: str,
+        user: str,
+        output_type: type[BaseModel],
+    ) -> dict[str, Any]:
+        from openai import OpenAI
+
+        api_key = get_openai_api_key()
+        if not api_key:
+            raise MissingAPIKeyError(
+                "LLM2 extraction requires OPENAI_API_KEY. "
+                "Put the key in a local .env file (never commit it) or export "
+                "it in the shell. The rule-based extractor remains the default "
+                "(extractor='rule_based'). First-LLM (extractor='llm') still "
+                "uses ANTHROPIC_API_KEY."
+            )
+        client = OpenAI(api_key=api_key)
+        try:
+            response = client.chat.completions.create(
+                model=self.model,
+                max_tokens=4096,
+                response_format={"type": "json_object"},
+                messages=[
+                    {
+                        "role": "system",
+                        "content": (
+                            system
+                            + "\n\nRespond with a single JSON object only. "
+                            "No markdown fences."
+                        ),
+                    },
+                    {"role": "user", "content": user},
+                ],
+            )
+        except Exception as exc:
+            raise RuntimeError(
+                f"OpenAI request failed ({type(exc).__name__}). "
+                "Check OPENAI_API_KEY and network access. The key is not logged."
+            ) from None
+
+        text = ""
+        choices = getattr(response, "choices", None) or []
+        if choices:
+            message = getattr(choices[0], "message", None)
+            text = getattr(message, "content", None) or ""
+        if not text.strip():
+            raise ValueError("OpenAI returned no JSON text")
+        payload = parse_json_object(text)
+        return output_type.model_validate(payload).model_dump()

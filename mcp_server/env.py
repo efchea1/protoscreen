@@ -15,7 +15,7 @@ _LOADED = False
 
 
 class MissingAPIKeyError(RuntimeError):
-    """ANTHROPIC_API_KEY is not set or is empty."""
+    """A required LLM API key is not set or is empty."""
 
 
 def load_env() -> None:
@@ -36,6 +36,19 @@ def get_anthropic_api_key() -> str | None:
     """
     load_env()
     value = os.getenv("ANTHROPIC_API_KEY")
+    if value is None:
+        return None
+    stripped = value.strip()
+    return stripped or None
+
+
+def get_openai_api_key() -> str | None:
+    """Return the OpenAI key from the environment, or None.
+
+    Never logs or returns a missing-key message that includes the value.
+    """
+    load_env()
+    value = os.getenv("OPENAI_API_KEY")
     if value is None:
         return None
     stripped = value.strip()

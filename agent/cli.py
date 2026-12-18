@@ -90,9 +90,9 @@ def main() -> None:
     parser.add_argument("query")
     parser.add_argument(
         "--extractor",
-        choices=("rule_based", "llm"),
+        choices=("rule_based", "llm", "llm2"),
         default="rule_based",
-        help="rule_based (default, offline) or llm (requires ANTHROPIC_API_KEY).",
+        help="rule_based (default, offline), llm (ANTHROPIC_API_KEY), or llm2 (OPENAI_API_KEY).",
     )
     parser.add_argument(
         "--agent",

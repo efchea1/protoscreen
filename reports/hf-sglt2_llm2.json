@@ -1,0 +1,651 @@
+{
+  "disclaimer": "ALL PATIENT DATA ARE SYNTHETIC. Not for clinical use.",
+  "protocol_id": "hf-sglt2",
+  "mode": "precise",
+  "split": "holdout",
+  "extractor": "llm2",
+  "n": 500,
+  "overall": {
+    "n": 500,
+    "tp": 13,
+    "tn": 487,
+    "fp": 0,
+    "fn": 0,
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "n_true_eligible": 13,
+    "false_negatives": 0,
+    "fnr": 0.0,
+    "fnr_ci95": [
+      0.0,
+      0.2281
+    ],
+    "prevalence": 0.026
+  },
+  "subgroups": {
+    "by_sex": [
+      {
+        "n": 249,
+        "tp": 8,
+        "tn": 241,
+        "fp": 0,
+        "fn": 0,
+        "accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "n_true_eligible": 8,
+        "false_negatives": 0,
+        "fnr": 0.0,
+        "fnr_ci95": [
+          0.0,
+          0.3244
+        ],
+        "prevalence": 0.0321,
+        "group": "Female",
+        "group_col": "sex"
+      },
+      {
+        "n": 251,
+        "tp": 5,
+        "tn": 246,
+        "fp": 0,
+        "fn": 0,
+        "accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "n_true_eligible": 5,
+        "false_negatives": 0,
+        "fnr": 0.0,
+        "fnr_ci95": [
+          0.0,
+          0.4345
+        ],
+        "prevalence": 0.0199,
+        "group": "Male",
+        "group_col": "sex"
+      }
+    ],
+    "by_race_ethnicity": [
+      {
+        "n": 39,
+        "tp": 2,
+        "tn": 37,
+        "fp": 0,
+        "fn": 0,
+        "accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "n_true_eligible": 2,
+        "false_negatives": 0,
+        "fnr": 0.0,
+        "fnr_ci95": [
+          0.0,
+          0.6576
+        ],
+        "prevalence": 0.0513,
+        "group": "Asian",
+        "group_col": "race_ethnicity"
+      },
+      {
+        "n": 74,
+        "tp": 3,
+        "tn": 71,
+        "fp": 0,
+        "fn": 0,
+        "accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "n_true_eligible": 3,
+        "false_negatives": 0,
+        "fnr": 0.0,
+        "fnr_ci95": [
+          0.0,
+          0.5615
+        ],
+        "prevalence": 0.0405,
+        "group": "Black",
+        "group_col": "race_ethnicity"
+      },
+      {
+        "n": 93,
+        "tp": 2,
+        "tn": 91,
+        "fp": 0,
+        "fn": 0,
+        "accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "n_true_eligible": 2,
+        "false_negatives": 0,
+        "fnr": 0.0,
+        "fnr_ci95": [
+          0.0,
+          0.6576
+        ],
+        "prevalence": 0.0215,
+        "group": "Hispanic",
+        "group_col": "race_ethnicity"
+      },
+      {
+        "n": 8,
+        "tp": 0,
+        "tn": 8,
+        "fp": 0,
+        "fn": 0,
+        "accuracy": 1.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "n_true_eligible": 0,
+        "false_negatives": 0,
+        "fnr": null,
+        "fnr_ci95": [
+          null,
+          null
+        ],
+        "prevalence": 0.0,
+        "group": "Other",
+        "group_col": "race_ethnicity"
+      },
+      {
+        "n": 286,
+        "tp": 6,
+        "tn": 280,
+        "fp": 0,
+        "fn": 0,
+        "accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "n_true_eligible": 6,
+        "false_negatives": 0,
+        "fnr": 0.0,
+        "fnr_ci95": [
+          0.0,
+          0.3903
+        ],
+        "prevalence": 0.021,
+        "group": "White",
+        "group_col": "race_ethnicity"
+      }
+    ],
+    "by_age_band": [
+      {
+        "n": 138,
+        "tp": 1,
+        "tn": 137,
+        "fp": 0,
+        "fn": 0,
+        "accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "n_true_eligible": 1,
+        "false_negatives": 0,
+        "fnr": 0.0,
+        "fnr_ci95": [
+          0.0,
+          0.7935
+        ],
+        "prevalence": 0.0072,
+        "group": "18-49",
+        "group_col": "age_band"
+      },
+      {
+        "n": 225,
+        "tp": 5,
+        "tn": 220,
+        "fp": 0,
+        "fn": 0,
+        "accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "n_true_eligible": 5,
+        "false_negatives": 0,
+        "fnr": 0.0,
+        "fnr_ci95": [
+          0.0,
+          0.4345
+        ],
+        "prevalence": 0.0222,
+        "group": "50-64",
+        "group_col": "age_band"
+      },
+      {
+        "n": 93,
+        "tp": 3,
+        "tn": 90,
+        "fp": 0,
+        "fn": 0,
+        "accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "n_true_eligible": 3,
+        "false_negatives": 0,
+        "fnr": 0.0,
+        "fnr_ci95": [
+          0.0,
+          0.5615
+        ],
+        "prevalence": 0.0323,
+        "group": "65-74",
+        "group_col": "age_band"
+      },
+      {
+        "n": 44,
+        "tp": 4,
+        "tn": 40,
+        "fp": 0,
+        "fn": 0,
+        "accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "n_true_eligible": 4,
+        "false_negatives": 0,
+        "fnr": 0.0,
+        "fnr_ci95": [
+          0.0,
+          0.4899
+        ],
+        "prevalence": 0.0909,
+        "group": "75+",
+        "group_col": "age_band"
+      }
+    ],
+    "equity_gap_race": {
+      "gap": null,
+      "max_group": null,
+      "min_group": null,
+      "min_n": 20
+    },
+    "equity_gap_sex": {
+      "gap": null,
+      "max_group": null,
+      "min_group": null,
+      "min_n": 20
+    },
+    "equity_gap_age": {
+      "gap": null,
+      "max_group": null,
+      "min_group": null,
+      "min_n": 20
+    },
+    "by_condition": [
+      {
+        "condition": "diabetes",
+        "present": {
+          "n": 68,
+          "tp": 7,
+          "tn": 61,
+          "fp": 0,
+          "fn": 0,
+          "accuracy": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "n_true_eligible": 7,
+          "false_negatives": 0,
+          "fnr": 0.0,
+          "fnr_ci95": [
+            0.0,
+            0.3543
+          ],
+          "prevalence": 0.1029
+        },
+        "absent": {
+          "n": 432,
+          "tp": 6,
+          "tn": 426,
+          "fp": 0,
+          "fn": 0,
+          "accuracy": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "n_true_eligible": 6,
+          "false_negatives": 0,
+          "fnr": 0.0,
+          "fnr_ci95": [
+            0.0,
+            0.3903
+          ],
+          "prevalence": 0.0139
+        }
+      },
+      {
+        "condition": "ckd",
+        "present": {
+          "n": 26,
+          "tp": 1,
+          "tn": 25,
+          "fp": 0,
+          "fn": 0,
+          "accuracy": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "n_true_eligible": 1,
+          "false_negatives": 0,
+          "fnr": 0.0,
+          "fnr_ci95": [
+            0.0,
+            0.7935
+          ],
+          "prevalence": 0.0385
+        },
+        "absent": {
+          "n": 474,
+          "tp": 12,
+          "tn": 462,
+          "fp": 0,
+          "fn": 0,
+          "accuracy": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "n_true_eligible": 12,
+          "false_negatives": 0,
+          "fnr": 0.0,
+          "fnr_ci95": [
+            0.0,
+            0.2425
+          ],
+          "prevalence": 0.0253
+        }
+      },
+      {
+        "condition": "heart_failure",
+        "present": {
+          "n": 19,
+          "tp": 13,
+          "tn": 6,
+          "fp": 0,
+          "fn": 0,
+          "accuracy": 1.0,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "n_true_eligible": 13,
+          "false_negatives": 0,
+          "fnr": 0.0,
+          "fnr_ci95": [
+            0.0,
+            0.2281
+          ],
+          "prevalence": 0.6842
+        },
+        "absent": {
+          "n": 481,
+          "tp": 0,
+          "tn": 481,
+          "fp": 0,
+          "fn": 0,
+          "accuracy": 1.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "n_true_eligible": 0,
+          "false_negatives": 0,
+          "fnr": null,
+          "fnr_ci95": [
+            null,
+            null
+          ],
+          "prevalence": 0.0
+        }
+      }
+    ]
+  },
+  "calibration": {
+    "n": 500,
+    "n_bins": 10,
+    "ece": 0.0847,
+    "brier": 0.01,
+    "reliability": [
+      {
+        "bin": 0,
+        "p_lo": 0.0,
+        "p_hi": 0.1,
+        "n": 454,
+        "mean_confidence": 0.07,
+        "fraction_eligible": 0.0
+      },
+      {
+        "bin": 1,
+        "p_lo": 0.1,
+        "p_hi": 0.2,
+        "n": 0,
+        "mean_confidence": null,
+        "fraction_eligible": null
+      },
+      {
+        "bin": 2,
+        "p_lo": 0.2,
+        "p_hi": 0.3,
+        "n": 33,
+        "mean_confidence": 0.28,
+        "fraction_eligible": 0.0
+      },
+      {
+        "bin": 3,
+        "p_lo": 0.3,
+        "p_hi": 0.4,
+        "n": 0,
+        "mean_confidence": null,
+        "fraction_eligible": null
+      },
+      {
+        "bin": 4,
+        "p_lo": 0.4,
+        "p_hi": 0.5,
+        "n": 0,
+        "mean_confidence": null,
+        "fraction_eligible": null
+      },
+      {
+        "bin": 5,
+        "p_lo": 0.5,
+        "p_hi": 0.6,
+        "n": 0,
+        "mean_confidence": null,
+        "fraction_eligible": null
+      },
+      {
+        "bin": 6,
+        "p_lo": 0.6,
+        "p_hi": 0.7,
+        "n": 0,
+        "mean_confidence": null,
+        "fraction_eligible": null
+      },
+      {
+        "bin": 7,
+        "p_lo": 0.7,
+        "p_hi": 0.8,
+        "n": 2,
+        "mean_confidence": 0.72,
+        "fraction_eligible": 1.0
+      },
+      {
+        "bin": 8,
+        "p_lo": 0.8,
+        "p_hi": 0.9,
+        "n": 0,
+        "mean_confidence": null,
+        "fraction_eligible": null
+      },
+      {
+        "bin": 9,
+        "p_lo": 0.9,
+        "p_hi": 1.0,
+        "n": 11,
+        "mean_confidence": 0.93,
+        "fraction_eligible": 1.0
+      }
+    ]
+  },
+  "criteria": {
+    "protocol_id": "hf-sglt2",
+    "title": "A Phase 3 randomised trial of an SGLT2 inhibitor in adults with heart failure.",
+    "inclusion": [
+      {
+        "id": "inc_1",
+        "kind": "inclusion",
+        "logic": "all",
+        "predicates": [
+          {
+            "field": "age",
+            "op": "ge",
+            "value": 18.0,
+            "value_max": null
+          },
+          {
+            "field": "age",
+            "op": "le",
+            "value": 85.0,
+            "value_max": null
+          }
+        ],
+        "citation": "Male or female, age 18 to 85 years at screening.",
+        "risk_flag": "age"
+      },
+      {
+        "id": "inc_2",
+        "kind": "inclusion",
+        "logic": "all",
+        "predicates": [
+          {
+            "field": "heart_failure",
+            "op": "eq",
+            "value": 1.0,
+            "value_max": null
+          }
+        ],
+        "citation": "Documented heart failure.",
+        "risk_flag": "heart_failure"
+      },
+      {
+        "id": "inc_3",
+        "kind": "inclusion",
+        "logic": "all",
+        "predicates": [
+          {
+            "field": "egfr",
+            "op": "ge",
+            "value": 30.0,
+            "value_max": null
+          }
+        ],
+        "citation": "Estimated glomerular filtration rate (eGFR) greater than or equal to 30 mL/min/1.73 m2.",
+        "risk_flag": "kidney"
+      }
+    ],
+    "exclusion": [
+      {
+        "id": "exc_1",
+        "kind": "exclusion",
+        "logic": "all",
+        "predicates": [
+          {
+            "field": "egfr",
+            "op": "lt",
+            "value": 30.0,
+            "value_max": null
+          }
+        ],
+        "citation": "eGFR less than 30 mL/min/1.73 m2.",
+        "risk_flag": "kidney"
+      },
+      {
+        "id": "exc_2",
+        "kind": "exclusion",
+        "logic": "all",
+        "predicates": [
+          {
+            "field": "bmi",
+            "op": "ge",
+            "value": 40.0,
+            "value_max": null
+          }
+        ],
+        "citation": "Body mass index (BMI) greater than or equal to 40 kg/m2.",
+        "risk_flag": "weight"
+      },
+      {
+        "id": "exc_3",
+        "kind": "exclusion",
+        "logic": "all",
+        "predicates": [
+          {
+            "field": "hba1c",
+            "op": "gt",
+            "value": 10.5,
+            "value_max": null
+          }
+        ],
+        "citation": "Poorly controlled diabetes, defined as HbA1c greater than 10.5%.",
+        "risk_flag": "diabetes"
+      },
+      {
+        "id": "exc_4",
+        "kind": "exclusion",
+        "logic": "all",
+        "predicates": [
+          {
+            "field": "prior_stroke",
+            "op": "eq",
+            "value": 1.0,
+            "value_max": null
+          }
+        ],
+        "citation": "History of prior stroke.",
+        "risk_flag": "stroke"
+      },
+      {
+        "id": "exc_5",
+        "kind": "exclusion",
+        "logic": "all",
+        "predicates": [
+          {
+            "field": "copd",
+            "op": "eq",
+            "value": 1.0,
+            "value_max": null
+          }
+        ],
+        "citation": "Chronic obstructive pulmonary disease (COPD).",
+        "risk_flag": "copd"
+      }
+    ],
+    "risk_flags": [
+      "age",
+      "heart_failure",
+      "kidney",
+      "weight",
+      "diabetes",
+      "stroke",
+      "copd"
+    ],
+    "extractor": "llm2",
+    "notes": []
+  },
+  "n_predicted_eligible": 13,
+  "n_gold_eligible": 13,
+  "evaluation": "single_holdout",
+  "cross_validation": false,
+  "gold_relabeled": false,
+  "n_llm_calls": 1,
+  "llm2_provider": "anthropic",
+  "llm2_model": "claude-haiku-4-5",
+  "note": "Single hold-out evaluation (n=500, SYN-03001\u2013SYN-03500). One llm2 extract per protocol, then precise screening. Gold labels were read, not rewritten. First-LLM JSON was not overwritten."
+}
