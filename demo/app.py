@@ -66,8 +66,25 @@ CONDITION_LABELS = (
 
 _CSS = """
 <style>
-    .block-container { padding-top: 1.15rem; padding-bottom: 3rem; max-width: 1180px; }
+    .block-container { padding-top: 2.75rem; padding-bottom: 3rem; max-width: 1180px; }
     footer { visibility: hidden; }
+    .disclaimer-banner {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+        margin: 0.35rem 0 0.85rem 0;
+        padding: 0.7rem 0.95rem;
+        background: #F7F1DE;
+        color: #5C4A16;
+        border: 1px solid #E2D4A3;
+        border-radius: 8px;
+        font-weight: 600;
+        line-height: 1.45;
+        white-space: normal;
+        overflow: visible;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
     div[data-testid="stAlert"] {
         white-space: normal !important;
         overflow: visible !important;
@@ -188,7 +205,10 @@ def _clear_llm_cache(protocol_id: str) -> None:
 
 
 def _render_disclaimer() -> None:
-    st.error(DISCLAIMER)
+    st.markdown(
+        f'<div class="disclaimer-banner">{DISCLAIMER}</div>',
+        unsafe_allow_html=True,
+    )
 
 
 def _render_about() -> None:
