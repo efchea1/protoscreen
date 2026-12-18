@@ -8,6 +8,10 @@ not score or modify the 500-patient hold-out set.
 
 from __future__ import annotations
 
+import csv
+import html
+import io
+import json
 import sys
 from pathlib import Path
 
@@ -120,24 +124,29 @@ CONDITION_LABELS = (
 
 _CSS = """
 <style>
-    .block-container { padding-top: 2.75rem; padding-bottom: 3rem; max-width: 1180px; }
+    .block-container {
+        padding-top: 3.25rem;
+        padding-bottom: 3rem;
+        max-width: 1180px;
+    }
     footer { visibility: hidden; }
     .disclaimer-banner {
         display: block;
         width: 100%;
         box-sizing: border-box;
-        margin: 0.35rem 0 0.85rem 0;
-        padding: 0.7rem 0.95rem;
+        margin: 0.2rem 0 0.9rem 0;
+        padding: 0.75rem 0.95rem;
         background: #F7F1DE;
         color: #5C4A16;
         border: 1px solid #E2D4A3;
         border-radius: 8px;
         font-weight: 600;
-        line-height: 1.45;
+        line-height: 1.5;
         white-space: normal;
         overflow: visible;
         overflow-wrap: anywhere;
         word-break: break-word;
+        min-height: 2.6rem;
     }
     div[data-testid="stAlert"] {
         white-space: normal !important;
@@ -185,6 +194,70 @@ _CSS = """
         font-weight: 600;
         margin: 0.1rem 0.18rem 0.1rem 0;
     }
+    .compare-banner {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+        margin: 0 0 0.85rem 0;
+        padding: 0.7rem 0.9rem;
+        border-radius: 8px;
+        border: 1px solid #D7DEE6;
+        background: #F7F9FB;
+        line-height: 1.45;
+        overflow-wrap: anywhere;
+    }
+    .compare-banner.match { border-color: #A7D7C5; background: #ECFDF5; }
+    .compare-banner.differ { border-color: #E8C48A; background: #FFF7E6; }
+    .ps-metric-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.55rem 0.9rem;
+        margin: 0.25rem 0 0.55rem 0;
+    }
+    @media (min-width: 900px) {
+        .ps-metric-grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .ps-metric-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    .ps-metric-label {
+        font-size: 0.8rem;
+        color: #5C6B7A;
+        line-height: 1.2;
+    }
+    .ps-metric-value {
+        font-size: 1.28rem;
+        font-weight: 650;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+    }
+    @media (max-width: 900px) {
+        .block-container {
+            padding-top: 4.1rem;
+            padding-left: 0.85rem;
+            padding-right: 0.85rem;
+            padding-bottom: 2rem;
+        }
+        .disclaimer-banner { margin-top: 0.15rem; }
+        .badge-eligible, .badge-ineligible {
+            font-size: 0.95rem;
+            padding: 0.32rem 0.75rem;
+        }
+        .agree-pill, .differ-pill {
+            display: inline-block;
+            margin: 0.35rem 0.35rem 0 0;
+        }
+        [data-testid="stMetric"] { min-width: 0; }
+        [data-testid="stTable"] { overflow-x: auto; }
+    }
+    @media (max-width: 900px) and (min-width: 641px) {
+        [data-testid="stHorizontalBlock"] {
+            flex-wrap: wrap !important;
+            gap: 0.55rem !important;
+        }
+        [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+            min-width: min(100%, 17.5rem) !important;
+            flex: 1 1 17.5rem !important;
+        }
+    }
 </style>
 """
 
@@ -231,6 +304,115 @@ def screen_with_extractor(
     return screen_one(patient, criteria, mode=mode), criteria
 
 
+def _result_export_row(
+    extractor: str,
+    result: ScreeningResult,
+    gold_eligible: bool,
+) -> dict:
+    failed = [ev.criterion_id for ev in result.evaluations if not ev.passed]
+    return {
+        "extractor": extractor,
+        "decision": str(result.decision),
+        "eligible": result.eligible,
+        "confidence": round(float(result.confidence), 4),
+        "p_eligible": round(float(result.p_eligible), 4),
+        "agrees_with_development_gold": result.eligible == gold_eligible,
+        "failed_criteria": failed,
+        "citations": list(result.citations),
+        "reasoning": list(result.reasoning),
+        "evaluations": [
+            {
+                "criterion_id": ev.criterion_id,
+                "kind": ev.kind,
+                "passed": ev.passed,
+                "detail": ev.detail,
+                "citation": ev.citation,
+            }
+            for ev in result.evaluations
+        ],
+    }
+
+
+def build_export_payload(
+    *,
+    patient_id: str,
+    protocol_id: str,
+    mode: str,
+    gold_eligible: bool,
+    gold_reason: str,
+    results: list[tuple[str, ScreeningResult]],
+) -> dict:
+    """JSON-serializable screening snapshot. Development patient only; no hold-out scores."""
+    return {
+        "disclaimer": DISCLAIMER,
+        "split": "development",
+        "patient_id": patient_id,
+        "protocol_id": protocol_id,
+        "mode": mode,
+        "gold_eligible": gold_eligible,
+        "gold_reason": gold_reason,
+        "results": [
+            _result_export_row(extractor, result, gold_eligible)
+            for extractor, result in results
+        ],
+    }
+
+
+def export_payload_json(payload: dict) -> str:
+    return json.dumps(payload, indent=2, default=str)
+
+
+def export_payload_csv(payload: dict) -> str:
+    """One row per extractor, with failed criteria joined by ';'."""
+    buffer = io.StringIO()
+    fieldnames = [
+        "disclaimer",
+        "split",
+        "patient_id",
+        "protocol_id",
+        "mode",
+        "gold_eligible",
+        "gold_reason",
+        "extractor",
+        "decision",
+        "eligible",
+        "confidence",
+        "p_eligible",
+        "agrees_with_development_gold",
+        "failed_criteria",
+    ]
+    writer = csv.DictWriter(buffer, fieldnames=fieldnames, extrasaction="ignore")
+    writer.writeheader()
+    for row in payload["results"]:
+        writer.writerow(
+            {
+                "disclaimer": payload["disclaimer"],
+                "split": payload["split"],
+                "patient_id": payload["patient_id"],
+                "protocol_id": payload["protocol_id"],
+                "mode": payload["mode"],
+                "gold_eligible": payload["gold_eligible"],
+                "gold_reason": payload["gold_reason"],
+                "extractor": row["extractor"],
+                "decision": row["decision"],
+                "eligible": row["eligible"],
+                "confidence": row["confidence"],
+                "p_eligible": row["p_eligible"],
+                "agrees_with_development_gold": row["agrees_with_development_gold"],
+                "failed_criteria": ";".join(row["failed_criteria"]),
+            }
+        )
+    return buffer.getvalue()
+
+
+def export_filename(payload: dict, ext: str) -> str:
+    extractors = "-".join(row["extractor"] for row in payload["results"]) or "none"
+    return (
+        f"protoscreen_{payload['patient_id']}_{payload['protocol_id']}"
+        f"_{extractors}_{payload['mode']}.{ext}"
+    )
+
+
 def patient_label(row: pd.Series) -> str:
     bits = [name for field, name in CONDITION_LABELS if int(row[field]) == 1]
     flags = ", ".join(bits) if bits else "no condition flags"
@@ -258,6 +440,21 @@ def _try_llm_criteria(protocol_id: str) -> tuple[EligibilityCriteria | None, Exc
 def _clear_llm_cache(protocol_id: str) -> None:
     st.session_state.pop(f"llm_criteria::{protocol_id}", None)
     st.session_state.pop(f"llm_error::{protocol_id}", None)
+
+
+def _metric_html(label: str, value: object) -> str:
+    return (
+        f'<div class="ps-metric"><div class="ps-metric-label">{html.escape(str(label))}</div>'
+        f'<div class="ps-metric-value">{html.escape(str(value))}</div></div>'
+    )
+
+
+def _render_metric_grid(items: list[tuple[str, object]], columns: int = 2) -> None:
+    cells = "".join(_metric_html(label, value) for label, value in items)
+    st.markdown(
+        f'<div class="ps-metric-grid cols-{columns}">{cells}</div>',
+        unsafe_allow_html=True,
+    )
 
 
 def _render_disclaimer() -> None:
@@ -293,17 +490,27 @@ def _render_patient_card(row: pd.Series, protocol_id: str) -> None:
     with st.container(border=True):
         st.caption("Synthetic patient · development split")
         st.subheader(str(row["patient_id"]))
-        meta = st.columns(4)
-        meta[0].metric("Age", int(row["age"]))
-        meta[1].metric("Sex", str(row["sex"]))
-        meta[2].metric("eGFR", f"{float(row['egfr']):.1f}")
-        meta[3].metric("HbA1c", f"{float(row['hba1c']):.1f}")
-        labs = st.columns(3)
-        labs[0].metric("BMI", f"{float(row['bmi']):.1f}")
-        labs[1].metric("Race/ethnicity", str(row["race_ethnicity"]))
-        labs[2].metric(
-            "Dev. gold",
-            "Eligible" if gold_eligible else "Ineligible",
+        _render_metric_grid(
+            [
+                ("Age", int(row["age"])),
+                ("Sex", str(row["sex"])),
+                ("eGFR", f"{float(row['egfr']):.1f}"),
+                ("HbA1c", f"{float(row['hba1c']):.1f}"),
+            ],
+            columns=4,
+        )
+        _render_metric_grid(
+            [
+                ("BMI", f"{float(row['bmi']):.1f}"),
+                ("Race/ethnicity", str(row["race_ethnicity"])),
+            ],
+            columns=2,
+        )
+        gold_cls = "agree-pill" if gold_eligible else "differ-pill"
+        gold_text = "Eligible" if gold_eligible else "Ineligible"
+        st.markdown(
+            f'Dev. gold: <span class="{gold_cls}">{gold_text}</span>',
+            unsafe_allow_html=True,
         )
         chips = [
             f'<span class="flag-chip">{label}</span>'
@@ -336,10 +543,14 @@ def _render_result_card(
             f'<span class="{pill_cls}">{pill_text}</span>',
             unsafe_allow_html=True,
         )
-        nums = st.columns(3)
-        nums[0].metric("Confidence", f"{result.confidence:.2f}")
-        nums[1].metric("P(eligible)", f"{result.p_eligible:.2f}")
-        nums[2].metric("Failed criteria", len(result.failed_criteria))
+        _render_metric_grid(
+            [
+                ("Confidence", f"{result.confidence:.2f}"),
+                ("P(eligible)", f"{result.p_eligible:.2f}"),
+                ("Failed criteria", len(result.failed_criteria)),
+            ],
+            columns=3,
+        )
 
         failed = [ev for ev in result.evaluations if not ev.passed]
         if failed:
@@ -384,7 +595,64 @@ def _render_result_card(
                 }
                 for ev in result.evaluations
             ]
-            st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
+            st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
+
+
+def _render_compare_banner(
+    rule_result: ScreeningResult,
+    llm_result: ScreeningResult | None,
+    llm_error: Exception | None,
+) -> None:
+    rule_label = "Eligible" if rule_result.eligible else "Ineligible"
+    if llm_error is not None or llm_result is None:
+        st.markdown(
+            '<div class="compare-banner"><strong>Compare</strong> · '
+            f"Rule-based: {rule_label} · LLM: unavailable</div>",
+            unsafe_allow_html=True,
+        )
+        return
+    llm_label = "Eligible" if llm_result.eligible else "Ineligible"
+    match = llm_result.eligible == rule_result.eligible
+    cls = "match" if match else "differ"
+    verdict = "Decisions match" if match else "Decisions differ"
+    st.markdown(
+        f'<div class="compare-banner {cls}"><strong>{verdict}</strong> · '
+        f"Rule-based: {rule_label} · LLM: {llm_label}</div>",
+        unsafe_allow_html=True,
+    )
+
+
+def _render_export(payload: dict) -> None:
+    with st.container(border=True):
+        st.markdown("**Export result**")
+        st.caption(
+            "Download this development patient's screening snapshot. "
+            "Does not include hold-out scores."
+        )
+        fmt = st.radio(
+            "Format",
+            options=("json", "csv"),
+            format_func=lambda value: value.upper(),
+            horizontal=True,
+            key="export_format",
+            label_visibility="collapsed",
+        )
+        if fmt == "csv":
+            data = export_payload_csv(payload)
+            mime = "text/csv"
+            filename = export_filename(payload, "csv")
+        else:
+            data = export_payload_json(payload)
+            mime = "application/json"
+            filename = export_filename(payload, "json")
+        st.download_button(
+            "Export result",
+            data=data,
+            file_name=filename,
+            mime=mime,
+            type="primary",
+            width="stretch",
+        )
 
 
 def _render_llm_error(protocol_id: str, exc: Exception) -> None:
@@ -421,7 +689,7 @@ def _render_development_panel() -> None:
         )
         table["accuracy"] = table["accuracy"].map(lambda value: f"{float(value):.3f}")
         table["fnr"] = table["fnr"].map(lambda value: f"{float(value):.1f}")
-        st.table(table)
+        st.dataframe(table, hide_index=True, width="stretch")
         st.caption(
             "Heart-failure gold-eligible n = 5 on this slice, so the HF FNR "
             "interval is still wide. Do not cite these as the hold-out result."
@@ -438,36 +706,30 @@ def _render_figures(protocol_id: str) -> None:
     row1 = st.columns(2)
     with row1[0]:
         st.markdown("**Template FNR by race/ethnicity**")
-        st.image(str(FIGURES_DIR / f"fnr_race_{protocol_id}_template.png"), use_container_width=True)
+        st.image(str(FIGURES_DIR / f"fnr_race_{protocol_id}_template.png"), width="stretch")
     with row1[1]:
         st.markdown("**Precise FNR by race/ethnicity**")
-        st.image(str(FIGURES_DIR / f"fnr_race_{protocol_id}_precise.png"), use_container_width=True)
+        st.image(str(FIGURES_DIR / f"fnr_race_{protocol_id}_precise.png"), width="stretch")
     row2 = st.columns(2)
     with row2[0]:
         st.markdown("**Template reliability**")
-        st.image(
-            str(FIGURES_DIR / f"reliability_{protocol_id}_template.png"),
-            use_container_width=True,
-        )
+        st.image(str(FIGURES_DIR / f"reliability_{protocol_id}_template.png"), width="stretch")
     with row2[1]:
         st.markdown("**Precise reliability**")
-        st.image(
-            str(FIGURES_DIR / f"reliability_{protocol_id}_precise.png"),
-            use_container_width=True,
-        )
+        st.image(str(FIGURES_DIR / f"reliability_{protocol_id}_precise.png"), width="stretch")
     with st.expander("Age-band FNR (hold-out, rule-based)"):
         age_cols = st.columns(2)
         with age_cols[0]:
             st.caption("Template")
             st.image(
                 str(FIGURES_DIR / f"fnr_age_{protocol_id}_template.png"),
-                use_container_width=True,
+                width="stretch",
             )
         with age_cols[1]:
             st.caption("Precise")
             st.image(
                 str(FIGURES_DIR / f"fnr_age_{protocol_id}_precise.png"),
-                use_container_width=True,
+                width="stretch",
             )
 
 
@@ -481,7 +743,7 @@ def main() -> None:
         page_title="ProtoScreen",
         page_icon="🩺",
         layout="wide",
-        initial_sidebar_state="expanded",
+        initial_sidebar_state="auto",
     )
     load_env()
     st.markdown(_CSS, unsafe_allow_html=True)
@@ -509,7 +771,7 @@ def main() -> None:
             format_func={
                 "rule_based": "Rule-based",
                 "llm": "LLM",
-                "compare": "Compare rule-based vs LLM",
+                "compare": "Compare vs LLM",
             }.get,
             index=0,
         )
@@ -552,44 +814,48 @@ def main() -> None:
     mode_label = "precise" if mode == "precise" else "template"
 
     st.markdown("### Screening result")
+    export_results: list[tuple[str, ScreeningResult]] = []
     if extractor_choice == "compare":
         rule_result, rule_criteria = screen_with_extractor(
             patient, protocol_id, "rule_based", mode=mode
         )
         llm_criteria, llm_error = _try_llm_criteria(protocol_id)
+        llm_result: ScreeningResult | None = None
+        if llm_error is None and llm_criteria is not None:
+            llm_result, llm_criteria = screen_with_extractor(
+                patient,
+                protocol_id,
+                "llm",
+                mode=mode,
+                criteria=llm_criteria,
+            )
         _render_patient_card(row, protocol_id)
-        rcol, lcol = st.columns(2)
-        with rcol:
+        _render_compare_banner(rule_result, llm_result, llm_error)
+        rule_tab, llm_tab = st.tabs(
+            [f"Rule-based · {mode_label}", f"LLM · {mode_label}"]
+        )
+        with rule_tab:
             _render_result_card(
                 f"Rule-based · {mode_label}",
                 rule_result,
                 rule_criteria,
                 gold_eligible,
             )
-        with lcol:
-            if llm_error is not None or llm_criteria is None:
+        with llm_tab:
+            if llm_error is not None or llm_criteria is None or llm_result is None:
                 _render_llm_error(protocol_id, llm_error or RuntimeError("LLM criteria missing"))
             else:
-                llm_result, llm_criteria = screen_with_extractor(
-                    patient,
-                    protocol_id,
-                    "llm",
-                    mode=mode,
-                    criteria=llm_criteria,
-                )
                 _render_result_card(
                     f"LLM · {mode_label}",
                     llm_result,
                     llm_criteria,
                     gold_eligible,
                 )
-        if llm_error is None and llm_criteria is not None:
-            if llm_result.eligible == rule_result.eligible:
-                st.success("Rule-based and LLM decisions match on this patient.")
-            else:
-                st.warning("Rule-based and LLM decisions differ on this patient.")
+        export_results.append(("rule_based", rule_result))
+        if llm_result is not None:
+            export_results.append(("llm", llm_result))
     else:
-        left, right = st.columns((0.95, 1.35))
+        left, right = st.columns((0.95, 1.35), gap="medium")
         with left:
             _render_patient_card(row, protocol_id)
         with right:
@@ -604,11 +870,24 @@ def main() -> None:
                         patient, protocol_id, "llm", mode=mode, criteria=llm_criteria
                     )
                     _render_result_card("LLM extractor", result, criteria, gold_eligible)
+                    export_results.append(("llm", result))
             else:
                 result, criteria = screen_with_extractor(
                     patient, protocol_id, "rule_based", mode=mode
                 )
                 _render_result_card("Rule-based extractor", result, criteria, gold_eligible)
+                export_results.append(("rule_based", result))
+
+    if export_results:
+        payload = build_export_payload(
+            patient_id=str(patient_id),
+            protocol_id=protocol_id,
+            mode=mode_label,
+            gold_eligible=gold_eligible,
+            gold_reason=_gold_reason,
+            results=export_results,
+        )
+        _render_export(payload)
 
     st.divider()
     _render_development_panel()

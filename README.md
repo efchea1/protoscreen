@@ -45,10 +45,13 @@ confidence.
 The app calls the same `extract_eligibility` and `screen_patient` tools as
 the MCP server. Pick a protocol, an extractor (rule-based, LLM, or
 side-by-side), and a synthetic development patient. Result cards show the
-decision, confidence, citations, and risk flags. A development-results
-panel reports the n = 100 LLM tuning numbers (labeled **not hold-out**).
-Committed hold-out FNR and reliability plots are shown for context; they
-are rule-based precise vs template, **not** LLM scores.
+decision, confidence, citations, and risk flags. Compare mode uses a
+match/differ banner plus tabs so both extractors stay readable on a
+narrow screen. **Export result** downloads the current snapshot as JSON
+or CSV. A development-results panel reports the n = 100 LLM tuning
+numbers (labeled **not hold-out**). Committed hold-out FNR and
+reliability plots are shown for context; they are rule-based precise vs
+template, **not** LLM scores.
 
 The demo loads `SYN-00001`–`SYN-03000` only. It does not read
 `data/evaluation_gold_set.csv` and does not score the frozen 500.
@@ -137,9 +140,10 @@ error — on data that can be shared, which means synthetic data.
 10. **Streamlit demo** (`demo/app.py`, live at
     [protoscreen.streamlit.app](https://protoscreen.streamlit.app)):
     protocol / extractor / patient selectors, Eligible/Ineligible result
-    cards, rule-based vs LLM compare, development-only LLM tuning numbers,
-    and the committed hold-out FNR and reliability figures. Development
-    patients only; the frozen 500 is not scored.
+    cards, rule-based vs LLM compare (tabs + match/differ banner), JSON/CSV
+    export, development-only LLM tuning numbers, and the committed hold-out
+    FNR and reliability figures. Development patients only; the frozen 500
+    is not scored.
 
 LLM extraction (`mcp_server/llm_extract.py`) is available as
 `extractor='llm'`. The evaluation contract is frozen: gold labels are

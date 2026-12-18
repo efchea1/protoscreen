@@ -80,3 +80,32 @@ def test_development_tuning_table_not_holdout() -> None:
     assert all(row["n"] == 100 for row in demo_app.DEV_TUNING)
     assert all(row["accuracy"] == 1.0 for row in demo_app.DEV_TUNING)
     assert all(row["fnr"] == 0.0 for row in demo_app.DEV_TUNING)
+
+
+def test_export_payload_json_and_csv() -> None:
+    frame = demo_app.load_demo_cohort()
+    row = frame.iloc[0]
+    patient = demo_app.row_to_patient(row)
+    result, _criteria = demo_app.screen_with_extractor(patient, "ckd-sglt2", "rule_based")
+    gold_eligible, gold_reason = demo_app.gold_for_row(row, "ckd-sglt2")
+    payload = demo_app.build_export_payload(
+        patient_id=str(row["patient_id"]),
+        protocol_id="ckd-sglt2",
+        mode="precise",
+        gold_eligible=gold_eligible,
+        gold_reason=gold_reason,
+        results=[("rule_based", result)],
+    )
+    assert payload["split"] == "development"
+    assert payload["disclaimer"] == demo_app.DISCLAIMER
+    assert payload["results"][0]["extractor"] == "rule_based"
+    assert payload["results"][0]["decision"] == result.decision
+    json_text = demo_app.export_payload_json(payload)
+    assert '"split": "development"' in json_text
+    assert "hold-out" not in json_text.lower().replace("hold out", "hold-out")
+    csv_text = demo_app.export_payload_csv(payload)
+    assert "patient_id,protocol_id,mode" in csv_text.replace(" ", "") or "patient_id" in csv_text
+    assert str(row["patient_id"]) in csv_text
+    assert demo_app.export_filename(payload, "json").endswith(".json")
+    assert demo_app.export_filename(payload, "csv").endswith(".csv")
+    assert "holdout" not in demo_app.export_filename(payload, "json")
