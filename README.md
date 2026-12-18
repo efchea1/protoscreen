@@ -429,15 +429,16 @@ score on the frozen 500, not a nested model-selection loop.
 
 - Fully synthetic patients. Simplified logits. No pregnancy, cancer
   history, HIV, language, NYHA class, ejection fraction, or medications.
-- Disease models are race-blind. Race FNR gaps therefore cannot reflect
-  real prevalence differences; they can only reflect screener error.
+- Disease models are race-blind, so race FNR gaps can only reflect
+  screener error, not prevalence.
 - Two short original protocols, not ClinicalTrials.gov text.
 - Gold labels are deterministic rules, not hand labels.
 - The template path is a designed baseline, so that equity and calibration
   are measurable before LLM extraction exists. It is not a published
   commercial screener.
-- Raw precise-mode ECE is leftover from a fixed confidence schedule;
-  isotonic calibration is fit on development and evaluated on hold-out.
+- Raw precise-mode ECE comes from a fixed confidence schedule. Isotonic
+  calibration (fit on development) reduces hold-out ECE to ~0.0;
+  eligibility decisions are unchanged.
 - Heart-failure gold-eligible n = 13 on hold-out: too small for subgroup
   equity claims.
 - **Not for clinical use.**
