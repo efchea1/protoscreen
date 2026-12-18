@@ -51,6 +51,24 @@ def test_template_excludes_ckd_flag_despite_adequate_egfr() -> None:
     assert template.eligible is False
 
 
+def test_t2d_template_excludes_ckd_flag_despite_adequate_egfr() -> None:
+    criteria = extract_protocol("t2d-sglt2")
+    patient = _patient(
+        diabetes=1,
+        hba1c=7.4,
+        egfr=60.0,
+        ckd=1,
+        heart_failure=0,
+        prior_stroke=0,
+        bmi=28.0,
+        obesity=0,
+    )
+    precise = screen_patient(patient, criteria, mode="precise")
+    template = screen_patient(patient, criteria, mode="template")
+    assert precise.eligible is True
+    assert template.eligible is False
+
+
 def test_template_excludes_any_diabetes_not_just_high_hba1c() -> None:
     criteria = extract_protocol("hf-sglt2")
     patient = _patient(diabetes=1, hba1c=7.0)

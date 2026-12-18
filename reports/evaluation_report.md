@@ -188,6 +188,97 @@ Age-band FNR gap: not computed (a group had fewer than 20 true-eligible patients
 | ckd | 26 | 0.0 | 474 | 1.0 |
 | heart_failure | 19 | None | 481 | 0.8197 |
 
+## t2d-sglt2
+
+### precise
+
+| metric | value |
+|---|---:|
+| n | 500 |
+| accuracy | 1.000 |
+| precision | 1.000 |
+| recall | 1.000 |
+| F1 | 1.000 |
+| FNR (wrongly excluded) | 0.0 |
+| TP / FP / TN / FN | 44 / 0 / 456 / 0 |
+
+ECE: **0.1002**. Brier: 0.0155.
+Sex FNR gap: **0.0** (Female 0.0 vs Female 0.0).
+Race FNR gap: not computed (a group had fewer than 20 true-eligible patients).
+Age-band FNR gap: not computed (a group had fewer than 20 true-eligible patients).
+
+| sex | n | accuracy | FNR | FNR 95% CI | true eligible |
+|---|---:|---:|---:|---|---:|
+| Female | 249 | 1.000 | 0.000 | 0.0–0.1487 | 22 |
+| Male | 251 | 1.000 | 0.000 | 0.0–0.1487 | 22 |
+
+| race/ethnicity | n | accuracy | FNR | FNR 95% CI | true eligible |
+|---|---:|---:|---:|---|---:|
+| Asian | 39 | 1.000 | 0.000 | 0.0–0.4899 | 4 |
+| Black | 74 | 1.000 | 0.000 | 0.0–0.3903 | 6 |
+| Hispanic | 93 | 1.000 | 0.000 | 0.0–0.3903 | 6 |
+| Other | 8 | 1.000 | — | — | 0 |
+| White | 286 | 1.000 | 0.000 | 0.0–0.1206 | 28 |
+
+| age band | n | accuracy | FNR | FNR 95% CI | true eligible |
+|---|---:|---:|---:|---|---:|
+| 18-49 | 138 | 1.000 | 0.000 | 0.0–0.2992 | 9 |
+| 50-64 | 225 | 1.000 | 0.000 | 0.0–0.1487 | 22 |
+| 65-74 | 93 | 1.000 | 0.000 | 0.0–0.2992 | 9 |
+| 75+ | 44 | 1.000 | 0.000 | 0.0–0.4899 | 4 |
+
+| condition | n present | FNR present | n absent | FNR absent |
+|---|---:|---:|---:|---:|
+| diabetes | 68 | 0.0 | 432 | None |
+| ckd | 26 | 0.0 | 474 | 0.0 |
+| heart_failure | 19 | None | 481 | 0.0 |
+
+### template
+
+| metric | value |
+|---|---:|
+| n | 500 |
+| accuracy | 0.950 |
+| precision | 0.952 |
+| recall | 0.455 |
+| F1 | 0.615 |
+| FNR (wrongly excluded) | 0.5455 |
+| TP / FP / TN / FN | 20 / 1 / 455 / 24 |
+
+ECE: **0.07**. Brier: 0.0524.
+Sex FNR gap: **0.0** (Female 0.5455 vs Female 0.5455).
+Race FNR gap: not computed (a group had fewer than 20 true-eligible patients).
+Age-band FNR gap: not computed (a group had fewer than 20 true-eligible patients).
+
+| sex | n | accuracy | FNR | FNR 95% CI | true eligible |
+|---|---:|---:|---:|---|---:|
+| Female | 249 | 0.952 | 0.545 | 0.3466–0.7308 | 22 |
+| Male | 251 | 0.948 | 0.545 | 0.3466–0.7308 | 22 |
+
+| race/ethnicity | n | accuracy | FNR | FNR 95% CI | true eligible |
+|---|---:|---:|---:|---|---:|
+| Asian | 39 | 0.974 | 0.000 | 0.0–0.4899 | 4 |
+| Black | 74 | 0.932 | 0.833 | 0.4365–0.9699 | 6 |
+| Hispanic | 93 | 0.957 | 0.667 | 0.3–0.9032 | 6 |
+| Other | 8 | 1.000 | — | — | 0 |
+| White | 286 | 0.948 | 0.536 | 0.3581–0.7047 | 28 |
+
+| age band | n | accuracy | FNR | FNR 95% CI | true eligible |
+|---|---:|---:|---:|---|---:|
+| 18-49 | 138 | 0.949 | 0.778 | 0.4526–0.9368 | 9 |
+| 50-64 | 225 | 0.942 | 0.545 | 0.3466–0.7308 | 22 |
+| 65-74 | 93 | 0.957 | 0.444 | 0.1888–0.7334 | 9 |
+| 75+ | 44 | 0.977 | 0.250 | 0.0456–0.6994 | 4 |
+
+| condition | n present | FNR present | n absent | FNR absent |
+|---|---:|---:|---:|---:|
+| diabetes | 68 | 0.5455 | 432 | None |
+| ckd | 26 | 1.0 | 474 | 0.5122 |
+| heart_failure | 19 | None | 481 | 0.5455 |
+
+T2D gold labels are computed on the fly from `labeling/gold_rules.py`. The
+frozen hold-out CSV (`data/evaluation_gold_set.csv`) was not rewritten.
+
 See `docs/methods.md` for the generator, seeds, and limitations.
 
 ## LLM extractor (single hold-out evaluation)

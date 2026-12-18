@@ -76,8 +76,8 @@ def evaluate_batch(
 ) -> dict:
     """Screen a synthetic cohort slice and return accuracy, subgroup gaps, and calibration.
 
-    protocol_id is 'hf-sglt2' or 'ckd-sglt2'. Default split is the 500-patient
-    hold-out gold set.
+    protocol_id is 'hf-sglt2', 'ckd-sglt2', or 't2d-sglt2'. Default split is the
+    500-patient hold-out gold set.
     """
     return evaluate_tool(
         protocol_id=protocol_id,

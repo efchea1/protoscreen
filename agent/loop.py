@@ -18,6 +18,8 @@ from mcp_server.paths import PROTOCOL_FILES, load_protocol_text
 from mcp_server.schemas import PatientProfile
 from mcp_server.tools import evaluate_batch, extract_eligibility, extract_protocol, screen_one
 
+PROTOCOL_IDS = list(PROTOCOL_FILES)
+
 SYSTEM_PROMPT = """You are the ProtoScreen CLI agent.
 
 All patient data are synthetic. Not for clinical use. Never invent a patient.
@@ -25,7 +27,7 @@ Use only these tools: extract_eligibility, screen_patient, evaluate_batch.
 
 Rules:
 - Default extractor is rule_based (offline). Use llm only if the user asks.
-- protocol_id is hf-sglt2 or ckd-sglt2.
+- protocol_id is hf-sglt2, ckd-sglt2, or t2d-sglt2.
 - Do not rewrite gold labels. Do not claim a new hold-out evaluation contract.
 - evaluate_batch split=development unless the user explicitly asks for holdout.
 - After tools run, summarize the structured tool result. The CLI, not you,
@@ -44,7 +46,7 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
             "properties": {
                 "protocol_id": {
                     "type": "string",
-                    "enum": ["hf-sglt2", "ckd-sglt2"],
+                    "enum": PROTOCOL_IDS,
                 },
                 "extractor": {
                     "type": "string",
@@ -74,7 +76,7 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                 },
                 "protocol_id": {
                     "type": "string",
-                    "enum": ["hf-sglt2", "ckd-sglt2"],
+                    "enum": PROTOCOL_IDS,
                 },
                 "mode": {
                     "type": "string",
@@ -99,7 +101,7 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
             "properties": {
                 "protocol_id": {
                     "type": "string",
-                    "enum": ["hf-sglt2", "ckd-sglt2"],
+                    "enum": PROTOCOL_IDS,
                 },
                 "mode": {
                     "type": "string",
@@ -279,7 +281,9 @@ def execute_tool(
     if name == "extract_eligibility":
         protocol_id = args.get("protocol_id")
         if protocol_id not in PROTOCOL_FILES:
-            raise ValueError("protocol_id must be hf-sglt2 or ckd-sglt2")
+            raise ValueError(
+                "protocol_id must be hf-sglt2, ckd-sglt2, or t2d-sglt2"
+            )
         text = args.get("protocol_text")
         if text:
             criteria = extract_eligibility(
@@ -298,7 +302,9 @@ def execute_tool(
         protocol_id = args.get("protocol_id")
         patient_id = args.get("patient_id")
         if protocol_id not in PROTOCOL_FILES:
-            raise ValueError("protocol_id must be hf-sglt2 or ckd-sglt2")
+            raise ValueError(
+                "protocol_id must be hf-sglt2, ckd-sglt2, or t2d-sglt2"
+            )
         if not patient_id:
             raise ValueError("patient_id is required")
         mode = args.get("mode") or "precise"
@@ -318,7 +324,9 @@ def execute_tool(
     if name == "evaluate_batch":
         protocol_id = args.get("protocol_id")
         if protocol_id not in PROTOCOL_FILES:
-            raise ValueError("protocol_id must be hf-sglt2 or ckd-sglt2")
+            raise ValueError(
+                "protocol_id must be hf-sglt2, ckd-sglt2, or t2d-sglt2"
+            )
         mode = args.get("mode") or "precise"
         split = args.get("split") or "development"
         max_patients = args.get("max_patients")

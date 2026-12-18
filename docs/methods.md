@@ -78,15 +78,17 @@ screener gets wrong.
 
 ## 2. Protocols
 
-Two short eligibility sections live in `protocols/`. They are original
+Three short eligibility sections live in `protocols/`. They are original
 text, styled after publicly discussed SGLT2 inhibitor trials (DAPA-HF /
-EMPEROR-Reduced for heart failure; DAPA-CKD / EMPA-KIDNEY for CKD). They
-are **not** copied from any sponsor protocol.
+EMPEROR-Reduced for heart failure; DAPA-CKD / EMPA-KIDNEY for CKD;
+DECLARE-TIMI 58 / EMPA-REG OUTCOME for type 2 diabetes). They are **not**
+copied from any sponsor protocol.
 
 | ID | File | Intent |
 |---|---|---|
 | `hf-sglt2` | `protocols/heart_failure_sglt2.txt` | Adults 18–85 with heart failure, eGFR ≥ 30; exclude BMI ≥ 40, HbA1c > 10.5%, prior stroke, COPD |
 | `ckd-sglt2` | `protocols/ckd_sglt2.txt` | Adults 18–85 with eGFR 20–90 and (diabetes **or** eGFR < 45); exclude heart failure, prior MI, BMI < 18.5 |
+| `t2d-sglt2` | `protocols/type2_diabetes_sglt2.txt` | Adults 18–85 with type 2 diabetes, HbA1c 6.5–10.5%, eGFR ≥ 45; exclude BMI ≥ 40, heart failure, prior stroke |
 
 Only fields that exist on the synthetic patient are used. Real protocols
 are longer (pregnancy, hepatitis, cancer history, language, investigator
@@ -116,6 +118,19 @@ A patient is gold-eligible for `ckd-sglt2` iff all of:
 - heart_failure = 0
 - prior_mi = 0
 - BMI ≥ 18.5
+
+A patient is gold-eligible for `t2d-sglt2` iff all of:
+
+- 18 ≤ age ≤ 85
+- diabetes = 1
+- 6.5 ≤ HbA1c ≤ 10.5
+- eGFR ≥ 45
+- BMI < 40
+- heart_failure = 0
+- prior_stroke = 0
+
+T2D labels are computed from `gold_rules.py` and are not stored in the
+frozen hold-out CSV (hf/ckd columns only).
 
 These labels are deterministic given the CSV. They are not hand-labelled
 by a clinician. When an LLM extractor is added, it must be tuned only on

@@ -121,7 +121,7 @@ class ScreenRequest(BaseModel):
 
 
 class EvaluateRequest(BaseModel):
-    protocol_id: str = Field(..., description="hf-sglt2 or ckd-sglt2")
+    protocol_id: str = Field(..., description="hf-sglt2, ckd-sglt2, or t2d-sglt2")
     mode: ScreenMode = "precise"
     split: SplitName = "holdout"
     max_patients: int | None = Field(default=None, ge=1)

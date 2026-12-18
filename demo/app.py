@@ -18,7 +18,14 @@ if str(ROOT) not in sys.path:
 import pandas as pd
 import streamlit as st
 
-from labeling.gold_rules import gold_eligible_ckd, gold_eligible_hf, gold_reason_ckd, gold_reason_hf
+from labeling.gold_rules import (
+    gold_eligible_ckd,
+    gold_eligible_hf,
+    gold_eligible_t2d,
+    gold_reason_ckd,
+    gold_reason_hf,
+    gold_reason_t2d,
+)
 from mcp_server.env import MissingAPIKeyError, load_env
 from mcp_server.paths import FIGURES_DIR, GOLD_ELIGIBLE_COLUMN, load_protocol_text
 from mcp_server.schemas import PATIENT_FIELDS, EligibilityCriteria, PatientProfile, ScreeningResult
@@ -29,6 +36,7 @@ DISCLAIMER = "All patient data is synthetic. Not for clinical use."
 PROTOCOL_OPTIONS = {
     "hf-sglt2": "Heart failure SGLT2",
     "ckd-sglt2": "CKD SGLT2",
+    "t2d-sglt2": "Type 2 diabetes SGLT2",
 }
 
 # Committed development-only LLM tuning (n=100, seed 42). Not hold-out scores.
@@ -206,6 +214,8 @@ def gold_for_row(row: pd.Series, protocol_id: str) -> tuple[bool, str]:
         return bool(gold_eligible_hf(row)), gold_reason_hf(row)
     if protocol_id == "ckd-sglt2":
         return bool(gold_eligible_ckd(row)), gold_reason_ckd(row)
+    if protocol_id == "t2d-sglt2":
+        return bool(gold_eligible_t2d(row)), gold_reason_t2d(row)
     raise ValueError(f"Unknown protocol_id {protocol_id!r}")
 
 

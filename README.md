@@ -4,13 +4,16 @@
 
 Repository: `protoscreen` · Synthetic patients only · Apache 2.0
 
-> **Status (December 17, 2026):** the synthetic cohort (n = 3,500, seed 42), two
-> evaluation protocols, gold labels on a 500-patient hold-out, a FastMCP server
+> **Status (December 17, 2026):** the synthetic cohort (n = 3,500, seed 42), three
+> evaluation protocols (heart failure, CKD, type 2 diabetes), gold labels
+> on a 500-patient hold-out, a FastMCP server
 > with three structured tools, and the evaluation suite are in place. Rule-based
 > extraction plus precise screening recovers the gold labels with accuracy 1.00
-> on both protocols. A template baseline that substitutes disease flags for lab
+> on the original two protocols. A template baseline that substitutes disease flags for lab
 > thresholds wrongly shuts out about four fifths of the patients the protocol
-> would enrol (CKD FNR 0.82; heart-failure FNR 0.85). The LLM extraction path
+> would enrol (CKD FNR 0.82; heart-failure FNR 0.85). A third protocol
+> (`t2d-sglt2`) is scored rule-based on the same frozen 500 (precise FNR 0.0;
+> template FNR 0.55). The LLM extraction path
 > is implemented behind `extractor='llm'` (Anthropic, strict JSON schema,
 > citations must be exact spans of the protocol text). Development-only
 > prompt-tuning (`evaluation/tune_llm.py`, n = 100, seed 42) matched gold
@@ -94,13 +97,14 @@ error — on data that can be shared, which means synthetic data.
    logistic dependencies (obesity, diabetes, hypertension, CKD, prior MI,
    heart failure, COPD, prior stroke); BMI, eGFR, HbA1c. Development
    3,000 / hold-out 500. Methods: [`docs/methods.md`](docs/methods.md).
-2. **Two original protocol texts** (`protocols/`): SGLT2-style heart-failure
-   and CKD eligibility sections. Styled after publicly discussed trials
-   (DAPA-HF / EMPEROR-Reduced; DAPA-CKD / EMPA-KIDNEY). Not copied from
-   any sponsor protocol.
+2. **Three original protocol texts** (`protocols/`): SGLT2-style heart-failure,
+   CKD, and type 2 diabetes eligibility sections. Styled after publicly
+   discussed trials (DAPA-HF / EMPEROR-Reduced; DAPA-CKD / EMPA-KIDNEY;
+   DECLARE-TIMI 58 / EMPA-REG OUTCOME). Not copied from any sponsor protocol.
 3. **Gold labels** (`labeling/gold_rules.py`): independent Python encoding
    of protocol intent. Not derived from the extractor. Hold-out file:
-   `data/evaluation_gold_set.csv`.
+   `data/evaluation_gold_set.csv` (hf/ckd columns frozen). T2D gold is
+   computed on the fly and is not written back to that CSV.
 4. **Extractor** (`mcp_server/extractor.py`): rule-based parse of inclusion
    / exclusion text into Pydantic criteria with verbatim citations and
    risk flags. `eGFR` is case-sensitive so `EGFR` (a gene) is not treated
@@ -398,6 +402,16 @@ group (only White has 37; Black 8, Hispanic 11, Asian 5, Other 0). The
 generator is race-blind, so a large race gap would have been a screener
 bug, not a prevalence effect.
 
+### Third protocol (`t2d-sglt2`)
+
+Hold-out gold eligibility: **44 / 500** (8.8%). Precise: accuracy 1.000,
+FNR 0.0 (TP/TN 44/456). Template: accuracy 0.950, FNR **0.545**
+(**24 of 44** gold-eligible shut out) — the same flag-for-threshold
+substitution (`eGFR ≥ 45` becomes `ckd`; `BMI ≥ 40` becomes `obesity`).
+No LLM hold-out column. The frozen hf/ckd gold CSV was not rewritten.
+JSON: [`reports/t2d-sglt2_precise.json`](reports/t2d-sglt2_precise.json),
+[`reports/t2d-sglt2_template.json`](reports/t2d-sglt2_template.json).
+
 Full tables: [`reports/evaluation_report.md`](reports/evaluation_report.md).
 
 ---
@@ -406,9 +420,9 @@ Full tables: [`reports/evaluation_report.md`](reports/evaluation_report.md).
 
 Gold labels and the extractor were written separately. Agreement is
 checked in `tests/test_gold_agreement.py` on a fresh 400-patient draw
-(seed 42): precise extract+screen must match `gold_eligible_hf` and
-`gold_eligible_ckd` for every row. The hold-out report above is the
-same comparison on the committed 500.
+(seed 42): precise extract+screen must match `gold_eligible_hf`,
+`gold_eligible_ckd`, and `gold_eligible_t2d` for every row. The hold-out
+report above is the same comparison on the committed 500.
 
 `python data/generate_synthetic_patients.py --check-only` regenerates the
 cohort in memory and asserts it equals the committed CSV.

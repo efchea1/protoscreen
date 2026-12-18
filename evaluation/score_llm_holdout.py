@@ -23,6 +23,8 @@ from mcp_server.env import load_env
 from mcp_server.paths import GOLD_CSV, PROTOCOL_FILES, REPORTS_DIR
 from mcp_server.tools import evaluate_batch
 
+# Default remains the two frozen LLM hold-out scores. t2d-sglt2 is opt-in.
+FROZEN_LLM_PROTOCOLS = ("hf-sglt2", "ckd-sglt2")
 PROTOCOLS = tuple(PROTOCOL_FILES)
 
 
@@ -72,7 +74,7 @@ def main() -> None:
     if not GOLD_CSV.is_file():
         raise SystemExit(f"Missing frozen gold set: {GOLD_CSV}")
 
-    protocols = tuple(args.protocol) if args.protocol else PROTOCOLS
+    protocols = tuple(args.protocol) if args.protocol else FROZEN_LLM_PROTOCOLS
     for protocol_id in protocols:
         report = score_protocol(protocol_id)
         overall = report["overall"]

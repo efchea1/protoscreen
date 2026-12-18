@@ -33,7 +33,12 @@ def route(query: str, extractor: str = "rule_based") -> dict:
     """Offline dispatcher over the same three tools. No model required."""
     text = query.strip()
     lowered = text.lower()
-    protocol_id = "ckd-sglt2" if "ckd" in lowered else "hf-sglt2"
+    if "ckd" in lowered:
+        protocol_id = "ckd-sglt2"
+    elif "t2d" in lowered or "diabetes" in lowered:
+        protocol_id = "t2d-sglt2"
+    else:
+        protocol_id = "hf-sglt2"
     if "llm" in lowered:
         extractor = "llm"
     patient_match = re.search(r"SYN-\d{5}", text, re.IGNORECASE)

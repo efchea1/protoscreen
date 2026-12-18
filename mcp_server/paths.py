@@ -16,16 +16,19 @@ GOLD_CSV = DATA_DIR / "evaluation_gold_set.csv"
 PROTOCOL_FILES = {
     "hf-sglt2": PROTOCOLS_DIR / "heart_failure_sglt2.txt",
     "ckd-sglt2": PROTOCOLS_DIR / "ckd_sglt2.txt",
+    "t2d-sglt2": PROTOCOLS_DIR / "type2_diabetes_sglt2.txt",
 }
 
 GOLD_ELIGIBLE_COLUMN = {
     "hf-sglt2": "gold_eligible_hf",
     "ckd-sglt2": "gold_eligible_ckd",
+    "t2d-sglt2": "gold_eligible_t2d",
 }
 
 GOLD_REASON_COLUMN = {
     "hf-sglt2": "gold_reason_hf",
     "ckd-sglt2": "gold_reason_ckd",
+    "t2d-sglt2": "gold_reason_t2d",
 }
 
 TUNING_DIR = REPORTS_DIR / "tuning"

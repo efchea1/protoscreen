@@ -133,11 +133,27 @@ def _bmi_predicates(text: str) -> list[Predicate]:
 def _hba1c_predicates(text: str) -> list[Predicate]:
     if not re.search(r"hba1c", text, re.IGNORECASE):
         return []
+    between = re.search(rf"between\s+{_NUM}\s+and\s+{_NUM}", text, re.IGNORECASE)
+    if between:
+        lo, hi = float(between.group(1)), float(between.group(2))
+        return [
+            Predicate(
+                field="hba1c",
+                op="between",
+                value=min(lo, hi),
+                value_max=max(lo, hi),
+            )
+        ]
     if match := re.search(rf"{_GT}\s*{_NUM}", text, re.IGNORECASE):
         if "or equal" not in text.lower():
             return [Predicate(field="hba1c", op="gt", value=float(match.group(1)))]
     if match := re.search(rf"{_GE}\s*{_NUM}", text, re.IGNORECASE):
         return [Predicate(field="hba1c", op="ge", value=float(match.group(1)))]
+    if match := re.search(rf"{_LE}\s*{_NUM}", text, re.IGNORECASE):
+        return [Predicate(field="hba1c", op="le", value=float(match.group(1)))]
+    if match := re.search(rf"{_LT}\s*{_NUM}", text, re.IGNORECASE):
+        if "or equal" not in text.lower():
+            return [Predicate(field="hba1c", op="lt", value=float(match.group(1)))]
     return []
 
 

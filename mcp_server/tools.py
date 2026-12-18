@@ -82,6 +82,12 @@ def evaluate_batch(
     gold_col = _gold_column(protocol_id)
     if split == "holdout":
         frame = load_gold()
+        # Frozen CSV has hf/ckd labels only. Newer protocols (t2d) are labelled
+        # in memory from gold_rules.py and never written back.
+        if gold_col not in frame.columns:
+            from labeling.gold_rules import add_gold_labels
+
+            frame = add_gold_labels(frame)
     else:
         frame = load_patients(split="development")
         # Development rows are not in the gold CSV; label them on the fly

@@ -63,6 +63,25 @@ EXCLUSION CRITERIA
     assert exc[0].op == "ge"
 
 
+def test_t2d_protocol_extracts_hba1c_range() -> None:
+    criteria = extract_protocol("t2d-sglt2")
+    assert "diabetes" in _fields(criteria, "inclusion")
+    assert "hba1c" in _fields(criteria, "inclusion")
+    assert "egfr" in _fields(criteria, "inclusion")
+    assert "bmi" in _fields(criteria, "exclusion")
+    assert "heart_failure" in _fields(criteria, "exclusion")
+    hba1c = [
+        p
+        for c in criteria.inclusion
+        for p in c.predicates
+        if p.field == "hba1c"
+    ]
+    assert hba1c
+    assert hba1c[0].op == "between"
+    assert hba1c[0].value == 6.5
+    assert hba1c[0].value_max == 10.5
+
+
 def test_load_protocol_utf8() -> None:
     text = load_protocol_text("hf-sglt2")
     assert "eGFR" in text

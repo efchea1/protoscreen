@@ -22,7 +22,9 @@ import seaborn as sns
 from mcp_server.paths import FIGURES_DIR, REPORTS_DIR
 from mcp_server.tools import evaluate_batch
 
-PROTOCOLS = ("hf-sglt2", "ckd-sglt2")
+PROTOCOLS = ("hf-sglt2", "ckd-sglt2", "t2d-sglt2")
+# Frozen markdown body covers hf/ckd only (LLM + calibration appendices).
+FROZEN_REPORT_PROTOCOLS = ("hf-sglt2", "ckd-sglt2")
 MODES = ("precise", "template")
 
 # Near-zero FNR still needs a readable chart: bars at 0 vanish on the axis.
@@ -329,7 +331,10 @@ def main() -> None:
         print("figures-only: did not rewrite gold or evaluation_report.md")
         return
 
-    if set(payloads) >= {f"{p}:{m}" for p in PROTOCOLS for m in MODES}:
+    frozen_keys = {f"{p}:{m}" for p in FROZEN_REPORT_PROTOCOLS for m in MODES}
+    # Do not rebuild evaluation_report.md when t2d is in the run: the frozen
+    # hf/ckd body plus LLM/calibration appendices must stay intact.
+    if frozen_keys <= set(payloads) and not any(k.startswith("t2d-sglt2") for k in payloads):
         markdown = build_markdown(payloads)
         (REPORTS_DIR / "evaluation_report.md").write_text(markdown, encoding="utf-8")
         print(f"\nWrote {REPORTS_DIR / 'evaluation_report.md'}")
