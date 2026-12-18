@@ -12,10 +12,12 @@ Repository: `protoscreen` · Synthetic patients only · Apache 2.0
 > thresholds wrongly shuts out about four fifths of the patients the protocol
 > would enrol (CKD FNR 0.82; heart-failure FNR 0.85). The LLM extraction path
 > is implemented behind `extractor='llm'` (Anthropic, strict JSON schema,
-> citations must be exact spans of the protocol text). Prompt-tuning runs on
-> a development sample only (`evaluation/tune_llm.py`) and **refuses hold-out
-> ids**. The 500-patient gold set has not been scored with the LLM. All
-> patient data are **synthetic**. Not for clinical use.
+> citations must be exact spans of the protocol text). Development-only
+> prompt-tuning (`evaluation/tune_llm.py`, n = 100, seed 42) matched gold
+> on both protocols (accuracy 1.000, FNR 0.0). Those figures are **not**
+> hold-out scores. The 500-patient gold set remains unscored with the LLM.
+> A Streamlit demo (`streamlit run demo/app.py`) screens development patients
+> with the same tools. All patient data are **synthetic**. Not for clinical use.
 
 ProtoScreen is the patient-level counterpart to [LeftOut](https://github.com/efchea1/trial-eligibility-lens):
 LeftOut asks which groups trial rules shut out. ProtoScreen asks whether a
@@ -87,6 +89,10 @@ error — on data that can be shared, which means synthetic data.
 9. **LLM extractor** (`mcp_server/llm_extract.py`): schema-constrained
    Anthropic call behind `extractor='llm'`. Citations that are not exact
    spans of the protocol are rejected. Default remains rule-based.
+10. **Streamlit demo** (`demo/app.py`): protocol / extractor / patient
+    selectors, result cards, rule-based vs LLM compare, development
+    tuning numbers, and the committed hold-out figures. Development
+    patients only.
 
 LLM extraction (`mcp_server/llm_extract.py`) is available as
 `extractor='llm'`. The evaluation contract is frozen: the committed
@@ -128,10 +134,32 @@ python agent/cli.py "extract hf-sglt2" --extractor llm   # needs ANTHROPIC_API_K
 
 # LLM prompt-tuning on development patients only (never the hold-out)
 python evaluation/tune_llm.py --protocol ckd-sglt2 --n 50 --seed 42
+
+# Streamlit demo (development patients only)
+streamlit run demo/app.py
 ```
 
 Python 3.11+. No API key is required for the rule-based extractor, tests,
-or evaluation suite.
+evaluation suite, or the rule-based demo path.
+
+### Demo
+
+Interactive Streamlit UI over the same `extract_eligibility` and
+`screen_patient` tools. Protocol, extractor (rule-based / LLM / compare),
+and a searchable development-patient dropdown. Result cards show the
+decision, confidence, citations, and risk flags. A development-results
+panel reports the n = 100 LLM tuning numbers; hold-out FNR and
+reliability figures are shown for context and are **not** LLM scores.
+
+The demo loads `SYN-00001`–`SYN-03000` only. It does not read
+`data/evaluation_gold_set.csv` and does not score the frozen 500.
+
+```bash
+streamlit run demo/app.py
+```
+
+Rule-based screening works offline. LLM extract and Compare mode need
+`ANTHROPIC_API_KEY` in `.env`.
 
 ### API keys
 
@@ -173,6 +201,25 @@ python evaluation/tune_llm.py --protocol hf-sglt2 --n 40
 
 JSON dumps go to `reports/tuning/` (gitignored). Treat those numbers as
 prompt-debug output, not as the portfolio hold-out result.
+
+#### LLM development tuning results
+
+**Development sample only** (`SYN-00001`–`SYN-03000`). Not hold-out scores.
+The frozen 500-patient set (`SYN-03001`–`SYN-03500`) has **not** been
+scored with the LLM.
+
+n = 100, seed 42, one LLM extract per protocol, then precise screening
+against gold labels computed on the fly:
+
+| Protocol | Split | n | Accuracy | FNR | TP / TN / FP / FN | Gold eligible |
+|---|---|---:|---:|---:|---|---:|
+| hf-sglt2 | development | 100 | 1.000 | 0.0 | 5 / 95 / 0 / 0 | 5 |
+| ckd-sglt2 | development | 100 | 1.000 | 0.0 | 21 / 79 / 0 / 0 | 21 |
+
+No false negatives or false positives on this slice. Heart-failure gold
+eligible n = 5, so the HF FNR Wilson interval is still wide
+(0.0–0.43); CKD eligible n = 21 (0.0–0.15). Do not cite these as the
+section 5 hold-out result.
 
 Reproduce the committed CSV:
 
@@ -281,8 +328,9 @@ precise vs template screening, Wilson intervals, ECE, the LLM stub, the
 approval gate, and a 25-row `evaluate_batch` smoke test. CI runs them on
 every push (`.github/workflows/tests.yml`).
 
-What this does **not** validate: an LLM extractor, clinician gold labels,
-or more than two protocols.
+What this does **not** validate: clinician gold labels, more than two
+protocols, or the LLM extractor on the frozen hold-out. Development
+tuning (n = 100) is a prompt check, not the portfolio hold-out score.
 
 ---
 
@@ -319,13 +367,15 @@ or more than two protocols.
 ## 9. What I'd still build next
 
 The evaluation contract is frozen. Do not relabel the hold-out set.
+Development LLM tuning (n = 100) is done; the hold-out is still unscored
+with the LLM.
 
-1. After development tuning looks stable, score the LLM extractor **once**
-   on the frozen 500-patient hold-out. Add a third column to section 5:
-   rule-based vs Claude vs (optional) a second model. Do not relabel gold.
+1. Score the LLM extractor **once** on the frozen 500-patient hold-out.
+   Add a third column to section 5: rule-based vs Claude vs (optional) a
+   second model. Do not relabel gold.
 2. Recalibrate `p_eligible` from the LLM's stated confidence, then re-plot
    ECE.
-3. Optional Streamlit / Amplify demo that calls the same tools.
+3. Optional Amplify (or similar) hosting of `demo/app.py`.
 4. Replace `agent/cli.py`'s regex router with a real tool-calling loop,
    keeping the `--approve` gate.
 
