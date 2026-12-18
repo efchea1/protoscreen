@@ -18,7 +18,9 @@ Repository: `protoscreen` · Synthetic patients only · Apache 2.0
 > are **not** hold-out scores. The frozen 500-patient gold set was then
 > scored **once** with the LLM extractor (precise screen): accuracy 1.000,
 > FNR 0.0 on both protocols. That is a single hold-out evaluation, not
-> cross-validation. Gold labels were not relabelled. A Streamlit demo
+> cross-validation. Gold labels were not relabelled. Isotonic calibration
+> of `p_eligible` is fit on development only; hold-out precise/LLM ECE
+> falls to 0.000. A Streamlit demo
 > screens development patients with the same tools — live at
 > [protoscreen.streamlit.app](https://protoscreen.streamlit.app), or locally
 > with `streamlit run demo/app.py`. All patient data are **synthetic**. Not
@@ -110,8 +112,10 @@ error — on data that can be shared, which means synthetic data.
 6. **Evaluation suite** (`evaluation/`): accuracy, precision, recall, F1,
    false-negative rate with Wilson 95% intervals; subgroups by sex,
    race/ethnicity, age band, diabetes/CKD/heart failure; equity gaps;
-   reliability curves and ECE. `python evaluation/run_evaluation.py`
-   writes `reports/` and `docs/figures/`.
+   reliability curves and ECE. Isotonic calibration of `p_eligible` is
+   fit on development only (`evaluation/run_calibration.py`).
+   `python evaluation/run_evaluation.py` writes `reports/` and
+   `docs/figures/`.
 7. **MCP server** (`mcp_server/server.py`): FastMCP tools
    `extract_eligibility`, `screen_patient`, `evaluate_batch`. Strict
    Pydantic schemas. Structured output only.
@@ -171,6 +175,9 @@ python evaluation/tune_llm.py --protocol ckd-sglt2 --n 50 --seed 42
 
 # One-shot LLM score on the frozen hold-out (does not rewrite gold)
 python evaluation/score_llm_holdout.py
+
+# Isotonic calibration fit on development, ECE reported on hold-out
+python evaluation/run_calibration.py
 
 # Streamlit demo (development patients only)
 streamlit run demo/app.py
@@ -285,6 +292,12 @@ from a fixed 0.93/0.72 confidence schedule, not from wrong labels.
 ![Reliability, CKD template](docs/figures/reliability_ckd-sglt2_template.png)
 ![Reliability, CKD precise](docs/figures/reliability_ckd-sglt2_precise.png)
 
+After isotonic calibration **fit on development only** and evaluated on
+this hold-out, precise `p_eligible` sits on the diagonal (ECE 0.0). The
+mapping does not use hold-out labels at fit time.
+
+![Reliability, CKD precise, calibrated](docs/figures/reliability_ckd-sglt2_precise_calibrated.png)
+
 ---
 
 ## 4. What broke, and the fix
@@ -297,10 +310,12 @@ from a fixed 0.93/0.72 confidence schedule, not from wrong labels.
 | A CKD *range* plus the words "chronic kidney disease" required the binary flag as well. | Gold uses eGFR 20–90 as the operational definition. Extractor+screen would have failed every `ckd = 0` patient in range. | If a line already has an eGFR predicate, do not also require `ckd = 1`. |
 | FNR plots drew groups with no gold-eligible patients as zero. | The "Other" race bar on CKD looked like FNR = 0. It was undefined (0 eligible). | Skip groups with `fnr is None`. |
 
-Still open: the precise screener's ECE is not near zero, because confidence
-is a schedule (0.93, or 0.72 near a threshold), not a probability model.
-Fixing that without an LLM is a later pass. The HF protocol has only 13
-gold-eligible hold-out patients, so race gaps on HF are not estimated.
+The precise screener's raw ECE is not near zero, because confidence is a
+schedule (0.93, or 0.72 near a threshold), not a probability model.
+Isotonic regression fit on development maps those four masses onto
+empirical gold rates; hold-out precise/LLM ECE is then 0.0. The HF
+protocol has only 13 gold-eligible hold-out patients, so race gaps on HF
+are not estimated.
 
 ---
 
@@ -332,20 +347,28 @@ underpowered for subgroup gaps.
 | hf-sglt2 | Recall | 1.000 | 0.154 | 1.000 |
 | hf-sglt2 | F1 | 1.000 | 0.267 | 1.000 |
 | hf-sglt2 | FNR | 0.000 | 0.846 | 0.000 |
-| hf-sglt2 | ECE | 0.085 | 0.098 | 0.080 |
+| hf-sglt2 | ECE (uncalibrated) | 0.085 | 0.098 | 0.080 |
+| hf-sglt2 | ECE (isotonic) | 0.000 | 0.003 | 0.000 |
 | ckd-sglt2 | Accuracy | 1.000 | 0.878 | 1.000 |
 | ckd-sglt2 | Precision | 1.000 | 0.500 | 1.000 |
 | ckd-sglt2 | Recall | 1.000 | 0.180 | 1.000 |
 | ckd-sglt2 | F1 | 1.000 | 0.265 | 1.000 |
 | ckd-sglt2 | FNR | 0.000 | 0.820 | 0.000 |
-| ckd-sglt2 | ECE | 0.090 | 0.031 | 0.090 |
+| ckd-sglt2 | ECE (uncalibrated) | 0.090 | 0.031 | 0.090 |
+| ckd-sglt2 | ECE (isotonic) | 0.000 | 0.007 | 0.000 |
 
 LLM here means extractor=`llm` + precise screening. It matches rule-based
 precise on this frozen set (accuracy 1.000, FNR 0.0; TP/TN 13/487 on HF,
-61/439 on CKD). Residual ECE is the fixed confidence schedule, not wrong
-labels. Heart-failure LLM ECE is 0.080 vs rule-based 0.085 because the
-model encoded the age range as one `between` predicate, which slightly
-changes the near-threshold confidence path.
+61/439 on CKD). Uncalibrated ECE is the fixed 0.93/0.72 (or 0.88 template)
+schedule, not wrong labels. Heart-failure LLM uncalibrated ECE is 0.080 vs
+rule-based 0.085 because the model encoded the age range as one `between`
+predicate.
+
+**Calibration is fit on development only** (n = 3,000), then applied to
+this hold-out. Isotonic regression maps each raw `p_eligible` mass to the
+development gold rate (`0.07`/`0.28` → 0, `0.72`/`0.93` → 1 on precise).
+Hold-out labels are not used to fit. Decisions (accuracy, FNR) do not
+change. JSON: [`reports/calibration_isotonic.json`](reports/calibration_isotonic.json).
 
 Accuracy on the template HF path looks fine (0.978) because almost everyone
 is truly ineligible. The equity-relevant number is FNR: **11 of 13** gold-
@@ -382,10 +405,11 @@ same comparison on the committed 500.
 cohort in memory and asserts it equals the committed CSV.
 
 The test suite covers generation bounds, extractor citations, the EGFR
-trap, precise vs template screening, Wilson intervals, ECE, the LLM path
-(mocked), the approval gate, development-only LLM tuning guards, the
-demo helpers, and a 25-row `evaluate_batch` smoke test. CI runs them on
-every push (`.github/workflows/tests.yml`).
+trap, precise vs template screening, Wilson intervals, ECE, isotonic
+calibration (development fit only), the LLM path (mocked), the approval
+gate, development-only LLM tuning guards, the demo helpers, and a
+25-row `evaluate_batch` smoke test. CI runs them on every push
+(`.github/workflows/tests.yml`).
 
 What this does **not** validate: clinician gold labels, more than two
 protocols, or cross-validated LLM performance. Development tuning
@@ -405,7 +429,8 @@ score on the frozen 500, not a nested model-selection loop.
 - The template path is a designed baseline, so that equity and calibration
   are measurable before LLM extraction exists. It is not a published
   commercial screener.
-- Precise-mode ECE is leftover from a fixed confidence schedule.
+- Raw precise-mode ECE is leftover from a fixed confidence schedule;
+  isotonic calibration is fit on development and evaluated on hold-out.
 - Heart-failure gold-eligible n = 13 on hold-out: too small for subgroup
   equity claims.
 - **Not for clinical use.**
@@ -427,12 +452,11 @@ score on the frozen 500, not a nested model-selection loop.
 ## 9. What I'd still build next
 
 The evaluation contract is frozen. Do not relabel the hold-out set.
-The LLM extractor has been scored **once** on the frozen 500.
+The LLM extractor has been scored **once** on the frozen 500. Isotonic
+`p_eligible` calibration is fit on development and reported on hold-out.
 
-1. Recalibrate `p_eligible` from the LLM's stated confidence, then re-plot
-   ECE.
-2. Optional second-model column on the same frozen gold (do not relabel).
-3. Replace `agent/cli.py`'s regex router with a real tool-calling loop,
+1. Optional second-model column on the same frozen gold (do not relabel).
+2. Replace `agent/cli.py`'s regex router with a real tool-calling loop,
    keeping the `--approve` gate.
 
 The LLM path lives in [`mcp_server/llm_extract.py`](mcp_server/llm_extract.py)

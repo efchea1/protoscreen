@@ -181,7 +181,17 @@ Wilson intervals and ECE are implemented in this repo.
   `p_eligible` vs gold eligibility; Brier score
 
 `p_eligible` is the screener confidence when the decision is eligible,
-and `1 − confidence` when the decision is ineligible.
+and `1 − confidence` when the decision is ineligible. That raw score is
+a four-mass schedule (precise: 0.07 / 0.28 / 0.72 / 0.93), not a fitted
+probability.
+
+**Isotonic calibration** (`evaluation/recalibrate.py`,
+`evaluation/run_calibration.py`) is fit on the **development** split
+only (n = 3,000, gold labels computed on the fly). The monotone map is
+then applied to hold-out `p_eligible` to report ECE. Hold-out labels are
+not used at fit time. Gold files are not rewritten. Eligibility
+decisions are unchanged. Template remains a designed overconfident
+baseline; its calibrated ECE is still reported separately.
 
 ## 6. Limitations
 

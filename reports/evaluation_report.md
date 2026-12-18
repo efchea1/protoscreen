@@ -201,3 +201,18 @@ of all 500 hold-out patients. JSON: `hf-sglt2_llm.json`, `ckd-sglt2_llm.json`.
 | hf-sglt2 | 500 | 1.000 | 1.000 | 1.000 | 1.000 | 0.0 | 0.0797 | 13 / 0 / 487 / 0 |
 | ckd-sglt2 | 500 | 1.000 | 1.000 | 1.000 | 1.000 | 0.0 | 0.0897 | 61 / 0 / 439 / 0 |
 
+## Isotonic calibration (fit on development, ECE on hold-out)
+
+Not cross-validation. Fit split = development (n = 3,000). Eval split =
+hold-out (n = 500). Gold labels were not rewritten. Decisions unchanged.
+JSON: `calibration_isotonic.json`.
+
+| protocol | extractor / mode | hold-out ECE raw | hold-out ECE calibrated |
+|---|---|---:|---:|
+| hf-sglt2 | rule_based / precise | 0.0847 | 0.0 |
+| hf-sglt2 | rule_based / template | 0.098 | 0.0031 |
+| hf-sglt2 | llm / precise | 0.0797 | 0.0 |
+| ckd-sglt2 | rule_based / precise | 0.0897 | 0.0 |
+| ckd-sglt2 | rule_based / template | 0.0314 | 0.007 |
+| ckd-sglt2 | llm / precise | 0.0897 | 0.0 |
+
