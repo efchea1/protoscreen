@@ -25,42 +25,131 @@ from mcp_server.tools import evaluate_batch
 PROTOCOLS = ("hf-sglt2", "ckd-sglt2")
 MODES = ("precise", "template")
 
+# Near-zero FNR still needs a readable chart: bars at 0 vanish on the axis.
+ZERO_FNR_ATOL = 1e-6
+ZERO_BAR_HEIGHT = 0.018
+ZERO_FNR_NOTE = "FNR = 0.00 — no false negatives"
+PERFECT_RECALL_SUBTITLE = (
+    "A flat line (FNR = 0) means perfect recall on that subgroup."
+)
+
 
 def _write_json(path: Path, payload: dict) -> None:
     path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
 
-def _bar_fnr(report: dict, title: str, path: Path) -> None:
-    rows = [r for r in report["subgroups"]["by_race_ethnicity"] if r["fnr"] is not None]
-    labels = [r["group"] for r in rows]
-    values = [r["fnr"] for r in rows]
-    fig, ax = plt.subplots(figsize=(7.2, 3.8))
-    ax.bar(labels, values, color="#4C6A92")
+def _all_near_zero(values: list[float]) -> bool:
+    return bool(values) and all(abs(v) <= ZERO_FNR_ATOL for v in values)
+
+
+def draw_fnr_bars(
+    labels: list[str],
+    values: list[float],
+    title: str,
+    color: str,
+    figsize: tuple[float, float],
+):
+    """Build a subgroup FNR chart. Zero rates stay labeled instead of vanishing.
+
+    Display stubs and annotations do not change the stored metrics.
+    """
+    fig, ax = plt.subplots(figsize=figsize)
+    all_zero = _all_near_zero(values)
+    display = [
+        ZERO_BAR_HEIGHT if abs(v) <= ZERO_FNR_ATOL else v for v in values
+    ]
+    bars = ax.bar(
+        labels,
+        display,
+        color=color,
+        edgecolor=color,
+        linewidth=0.8,
+        alpha=0.45 if all_zero else 1.0,
+        zorder=2,
+    )
+    xs = list(range(len(labels)))
+    if all_zero:
+        ax.plot(
+            xs,
+            values,
+            color=color,
+            marker="o",
+            markersize=8,
+            linewidth=1.8,
+            zorder=3,
+            clip_on=False,
+        )
+
+    for bar, val, height in zip(bars, values, display):
+        ax.annotate(
+            f"{val:.2f}",
+            xy=(bar.get_x() + bar.get_width() / 2, height),
+            xytext=(0, 4),
+            textcoords="offset points",
+            ha="center",
+            va="bottom",
+            fontsize=9,
+        )
+
     ax.set_ylabel("False-negative rate")
-    ax.set_title(title)
-    ax.set_ylim(0, max(0.05, max(values) * 1.25 if values else 0.05))
+    if all_zero:
+        ax.set_title(f"{title}\n{PERFECT_RECALL_SUBTITLE}", fontsize=11)
+        ax.set_ylim(0, 0.28)
+        ax.text(
+            0.5,
+            0.58,
+            ZERO_FNR_NOTE,
+            transform=ax.transAxes,
+            ha="center",
+            va="center",
+            fontsize=11,
+            bbox={
+                "boxstyle": "round,pad=0.45",
+                "facecolor": "#F7F3EA",
+                "edgecolor": "#C4BBA8",
+            },
+        )
+    else:
+        ax.set_title(title)
+        ymax = max(0.05, max(values) * 1.25 if values else 0.05)
+        ax.set_ylim(0, ymax)
+
+    ax.set_xticks(xs)
+    ax.set_xticklabels(labels)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
     fig.tight_layout()
+    return fig, ax
+
+
+def _plot_fnr_bars(
+    labels: list[str],
+    values: list[float],
+    title: str,
+    path: Path,
+    color: str,
+    figsize: tuple[float, float],
+) -> None:
+    fig, _ax = draw_fnr_bars(labels, values, title, color, figsize)
     fig.savefig(path, dpi=140)
     plt.close(fig)
+
+
+def _bar_fnr(report: dict, title: str, path: Path) -> None:
+    rows = [r for r in report["subgroups"]["by_race_ethnicity"] if r["fnr"] is not None]
+    labels = [r["group"] for r in rows]
+    values = [float(r["fnr"]) for r in rows]
+    _plot_fnr_bars(labels, values, title, path, color="#4C6A92", figsize=(7.2, 4.4))
 
 
 def _bar_fnr_age(report: dict, title: str, path: Path) -> None:
     order = ["18-49", "50-64", "65-74", "75+"]
-    lookup = {r["group"]: r for r in report["subgroups"]["by_age_band"] if r["fnr"] is not None}
+    lookup = {
+        r["group"]: r for r in report["subgroups"]["by_age_band"] if r["fnr"] is not None
+    }
     labels = [band for band in order if band in lookup]
-    values = [lookup[band]["fnr"] for band in labels]
-    fig, ax = plt.subplots(figsize=(6.4, 3.8))
-    ax.bar(labels, values, color="#6B8F71")
-    ax.set_ylabel("False-negative rate")
-    ax.set_title(title)
-    ax.set_ylim(0, max(0.05, max(values) * 1.25 if values else 0.05))
-    ax.spines["top"].set_visible(False)
-    ax.spines["right"].set_visible(False)
-    fig.tight_layout()
-    fig.savefig(path, dpi=140)
-    plt.close(fig)
+    values = [float(lookup[band]["fnr"]) for band in labels]
+    _plot_fnr_bars(labels, values, title, path, color="#6B8F71", figsize=(6.4, 4.4))
 
 
 def _reliability(report: dict, title: str, path: Path) -> None:
@@ -83,6 +172,21 @@ def _reliability(report: dict, title: str, path: Path) -> None:
     fig.tight_layout()
     fig.savefig(path, dpi=140)
     plt.close(fig)
+
+
+def write_fnr_figures(report: dict, protocol: str, mode: str) -> None:
+    """Redraw race/age FNR plots for one protocol/mode from a saved report."""
+    FIGURES_DIR.mkdir(parents=True, exist_ok=True)
+    _bar_fnr(
+        report,
+        f"FNR by race/ethnicity — {protocol} / {mode}",
+        FIGURES_DIR / f"fnr_race_{protocol}_{mode}.png",
+    )
+    _bar_fnr_age(
+        report,
+        f"FNR by age band — {protocol} / {mode}",
+        FIGURES_DIR / f"fnr_age_{protocol}_{mode}.png",
+    )
 
 
 def _md_overall(overall: dict) -> str:
@@ -148,7 +252,10 @@ def build_markdown(payloads: dict) -> str:
             ):
                 gap = gaps[key]
                 if gap.get("gap") is None:
-                    lines.append(f"{label}: not computed (a group had fewer than {gap.get('min_n', 20)} true-eligible patients).")
+                    lines.append(
+                        f"{label}: not computed (a group had fewer than "
+                        f"{gap.get('min_n', 20)} true-eligible patients)."
+                    )
                 else:
                     lines.append(
                         f"{label}: **{gap['gap']}** "
@@ -180,6 +287,14 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--protocol", choices=PROTOCOLS, action="append")
     parser.add_argument("--mode", choices=MODES, action="append")
+    parser.add_argument(
+        "--figures-only",
+        action="store_true",
+        help=(
+            "Redraw plots from existing reports/*.json. Does not re-score, "
+            "rewrite gold, or overwrite evaluation_report.md."
+        ),
+    )
     args = parser.parse_args()
     protocols = tuple(args.protocol) if args.protocol else PROTOCOLS
     modes = tuple(args.mode) if args.mode else MODES
@@ -191,27 +306,28 @@ def main() -> None:
     payloads = {}
     for protocol in protocols:
         for mode in modes:
-            report = evaluate_batch(protocol_id=protocol, mode=mode, split="holdout")
             key = f"{protocol}:{mode}"
+            json_path = REPORTS_DIR / f"{protocol}_{mode}.json"
+            if args.figures_only:
+                report = json.loads(json_path.read_text(encoding="utf-8"))
+            else:
+                report = evaluate_batch(protocol_id=protocol, mode=mode, split="holdout")
+                _write_json(json_path, report)
             payloads[key] = report
-            _write_json(REPORTS_DIR / f"{protocol}_{mode}.json", report)
-            _bar_fnr(
-                report,
-                f"FNR by race/ethnicity — {protocol} / {mode}",
-                FIGURES_DIR / f"fnr_race_{protocol}_{mode}.png",
-            )
-            _bar_fnr_age(
-                report,
-                f"FNR by age band — {protocol} / {mode}",
-                FIGURES_DIR / f"fnr_age_{protocol}_{mode}.png",
-            )
+            write_fnr_figures(report, protocol, mode)
             _reliability(
                 report,
                 f"Reliability — {protocol} / {mode} (ECE {report['calibration']['ece']})",
                 FIGURES_DIR / f"reliability_{protocol}_{mode}.png",
             )
-            print(f"{key}: n={report['n']} acc={report['overall']['accuracy']} "
-                  f"fnr={report['overall']['fnr']} ece={report['calibration']['ece']}")
+            print(
+                f"{key}: n={report['n']} acc={report['overall']['accuracy']} "
+                f"fnr={report['overall']['fnr']} ece={report['calibration']['ece']}"
+            )
+
+    if args.figures_only:
+        print("figures-only: did not rewrite gold or evaluation_report.md")
+        return
 
     if set(payloads) >= {f"{p}:{m}" for p in PROTOCOLS for m in MODES}:
         markdown = build_markdown(payloads)
