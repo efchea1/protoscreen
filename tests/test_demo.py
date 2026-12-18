@@ -58,6 +58,23 @@ def test_gold_for_row_does_not_read_csv(monkeypatch) -> None:
     assert isinstance(reason, str)
 
 
+def test_patient_search_finds_exact_and_partial_development_ids() -> None:
+    ids = [f"SYN-{i:05d}" for i in range(1, 12)] + ["SYN-03000", "SYN-03001", "SYN-03500"]
+    assert demo_app.filter_development_patient_ids(ids, "SYN-00007") == ["SYN-00007"]
+    assert demo_app.filter_development_patient_ids(ids, "syn-00007") == ["SYN-00007"]
+    assert demo_app.filter_development_patient_ids(ids, "00007") == ["SYN-00007"]
+    assert demo_app.filter_development_patient_ids(ids, "SYN00007") == ["SYN-00007"]
+    prefix = demo_app.filter_development_patient_ids(ids, "SYN-000")
+    assert "SYN-00007" in prefix
+    assert prefix == [pid for pid in ids if pid.startswith("SYN-000") and pid <= "SYN-03000"]
+    assert "SYN-03001" not in prefix
+    assert demo_app.filter_development_patient_ids(ids, "SYN-03001") == []
+    all_dev = demo_app.filter_development_patient_ids(ids, "")
+    assert "SYN-03000" in all_dev
+    assert "SYN-03001" not in all_dev
+    assert "SYN-03500" not in all_dev
+
+
 def test_development_tuning_table_not_holdout() -> None:
     assert all(row["split"] == "development" for row in demo_app.DEV_TUNING)
     assert all(row["n"] == 100 for row in demo_app.DEV_TUNING)

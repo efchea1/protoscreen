@@ -53,6 +53,52 @@ DEV_TUNING = [
     },
 ]
 
+N_DEVELOPMENT = 3000
+_DASH_CHARS = ("-", "\u2010", "\u2011", "\u2012", "\u2013", "\u2014", "\u2212", "_", " ", ".")
+
+
+def _fold_patient_query(text: str) -> str:
+    """Uppercase and strip hyphens/spaces so SYN-00007, syn00007, and 00007 match."""
+    folded = str(text).strip().upper()
+    for char in _DASH_CHARS:
+        folded = folded.replace(char, "")
+    return folded
+
+
+def _development_patient_number(patient_id: str) -> int | None:
+    token = str(patient_id).strip()
+    if "-" not in token:
+        digits = "".join(ch for ch in token if ch.isdigit())
+        if not digits:
+            return None
+        number = int(digits)
+        return number if 1 <= number <= N_DEVELOPMENT else None
+    try:
+        number = int(token.split("-")[1])
+    except (IndexError, ValueError):
+        return None
+    if 1 <= number <= N_DEVELOPMENT:
+        return number
+    return None
+
+
+def filter_development_patient_ids(patient_ids: list[str], query: str) -> list[str]:
+    """Match exact or partial development IDs (SYN-00001–SYN-03000). Hold-out IDs never match."""
+    needle = _fold_patient_query(query)
+    matched: list[str] = []
+    for raw in patient_ids:
+        pid = str(raw).strip()
+        if _development_patient_number(pid) is None:
+            continue
+        if not needle:
+            matched.append(pid)
+            continue
+        folded_id = _fold_patient_query(pid)
+        if needle in folded_id or folded_id in needle:
+            matched.append(pid)
+    return matched
+
+
 CONDITION_LABELS = (
     ("heart_failure", "HF"),
     ("ckd", "CKD"),
@@ -463,11 +509,15 @@ def main() -> None:
             help="Template substitutes disease flags for lab thresholds (the FDA template failure mode).",
             index=0,
         )
-        query = st.text_input("Search patient ID", placeholder="SYN-00")
-        ids = list(patients["patient_id"].astype(str))
-        if query.strip():
-            needle = query.strip().upper()
-            ids = [pid for pid in ids if needle in pid]
+        query = st.text_input(
+            "Search patient ID",
+            placeholder="SYN-00007",
+            key="patient_id_search",
+        )
+        ids = filter_development_patient_ids(
+            list(patients["patient_id"].astype(str)),
+            query,
+        )
         if not ids:
             st.warning("No development patients match that search.")
             st.stop()
@@ -480,6 +530,7 @@ def main() -> None:
             options=ids,
             index=default_index,
             format_func=lambda pid: labels.get(pid, pid),
+            key="patient_id_select",
         )
         st.caption("Development IDs only (`SYN-00001`–`SYN-03000`). Hold-out is not in this list.")
         with st.expander("Protocol text"):
