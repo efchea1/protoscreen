@@ -65,11 +65,19 @@ def evaluate_batch(
     mode: ScreenMode = "precise",
     split: SplitName = "holdout",
     max_patients: int | None = None,
+    extractor: str = "rule_based",
 ) -> dict:
-    """Run screening on a cohort slice and return aggregate metrics."""
+    """Run screening on a cohort slice and return aggregate metrics.
+
+    Default extractor is rule-based. `extractor='llm'` is the one-shot
+    hold-out LLM path (`evaluation/score_llm_holdout.py`). This function
+    never writes the gold CSV.
+    """
     if protocol_id not in PROTOCOL_FILES:
         known = ", ".join(sorted(PROTOCOL_FILES))
         raise ValueError(f"Unknown protocol_id {protocol_id!r}. Known: {known}")
+    if extractor not in {"rule_based", "llm"}:
+        raise ValueError("extractor must be 'rule_based' or 'llm'")
 
     gold_col = _gold_column(protocol_id)
     if split == "holdout":
@@ -86,7 +94,7 @@ def evaluate_batch(
     if max_patients is not None:
         frame = frame.head(max_patients).copy()
 
-    criteria = extract_protocol(protocol_id)
+    criteria = extract_protocol(protocol_id, extractor=extractor)
     profiles = iter_profiles(frame)
     results = [screen_one(patient, criteria, mode=mode) for patient in profiles]
 

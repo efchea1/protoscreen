@@ -14,9 +14,12 @@ Repository: `protoscreen` · Synthetic patients only · Apache 2.0
 > is implemented behind `extractor='llm'` (Anthropic, strict JSON schema,
 > citations must be exact spans of the protocol text). Development-only
 > prompt-tuning (`evaluation/tune_llm.py`, n = 100, seed 42) matched gold
-> on both protocols (accuracy 1.000, FNR 0.0). Those figures are **not**
-> hold-out scores. The 500-patient gold set remains unscored with the LLM.
-> A Streamlit demo screens development patients with the same tools — live at
+> on both protocols (accuracy 1.000, FNR 0.0). Those development figures
+> are **not** hold-out scores. The frozen 500-patient gold set was then
+> scored **once** with the LLM extractor (precise screen): accuracy 1.000,
+> FNR 0.0 on both protocols. That is a single hold-out evaluation, not
+> cross-validation. Gold labels were not relabelled. A Streamlit demo
+> screens development patients with the same tools — live at
 > [protoscreen.streamlit.app](https://protoscreen.streamlit.app), or locally
 > with `streamlit run demo/app.py`. All patient data are **synthetic**. Not
 > for clinical use.
@@ -126,9 +129,9 @@ error — on data that can be shared, which means synthetic data.
     patients only; the frozen 500 is not scored.
 
 LLM extraction (`mcp_server/llm_extract.py`) is available as
-`extractor='llm'`. The evaluation contract is frozen: the committed
-hold-out figures are still rule-based vs template. Tune the LLM only on
-development before scoring hold-out.
+`extractor='llm'`. The evaluation contract is frozen: gold labels are
+not relabelled. The committed hold-out table now has three columns —
+rule-based precise, template, and one LLM score.
 
 ```
 protocol text ──extract_eligibility──► structured criteria + citations
@@ -165,6 +168,9 @@ python agent/cli.py "extract hf-sglt2" --extractor llm   # needs ANTHROPIC_API_K
 
 # LLM prompt-tuning on development patients only (never the hold-out)
 python evaluation/tune_llm.py --protocol ckd-sglt2 --n 50 --seed 42
+
+# One-shot LLM score on the frozen hold-out (does not rewrite gold)
+python evaluation/score_llm_holdout.py
 
 # Streamlit demo (development patients only)
 streamlit run demo/app.py
@@ -305,6 +311,13 @@ Every figure in this section is from the committed hold-out set
 labels are rule-based, not clinician-labelled. Do not cite these numbers
 as a property of real trials or real patients.
 
+This is a **single hold-out evaluation**, not cross-validation. Gold
+labels were not relabelled. The LLM column is one protocol-level extract
+plus the precise screener, scored once
+(`python evaluation/score_llm_holdout.py`). JSON:
+[`reports/hf-sglt2_llm.json`](reports/hf-sglt2_llm.json),
+[`reports/ckd-sglt2_llm.json`](reports/ckd-sglt2_llm.json).
+
 Hold-out gold eligibility: **13 / 500** (2.6%) for `hf-sglt2`, **61 / 500**
 (12.2%) for `ckd-sglt2`. Heart failure is rare in this generator (4.6%
 prevalence), so the HF protocol is a low-yield screen — realistic, and
@@ -312,12 +325,27 @@ underpowered for subgroup gaps.
 
 ### Overall (hold-out)
 
-| Protocol | Mode | Accuracy | Precision | Recall | F1 | FNR | ECE |
-|---|---|---:|---:|---:|---:|---:|---:|
-| hf-sglt2 | precise | 1.000 | 1.000 | 1.000 | 1.000 | 0.000 | 0.085 |
-| hf-sglt2 | template | 0.978 | 1.000 | 0.154 | 0.267 | 0.846 | 0.098 |
-| ckd-sglt2 | precise | 1.000 | 1.000 | 1.000 | 1.000 | 0.000 | 0.090 |
-| ckd-sglt2 | template | 0.878 | 0.500 | 0.180 | 0.265 | 0.820 | 0.031 |
+| Protocol | Metric | Rule-based precise | Template | LLM |
+|---|---|---:|---:|---:|
+| hf-sglt2 | Accuracy | 1.000 | 0.978 | 1.000 |
+| hf-sglt2 | Precision | 1.000 | 1.000 | 1.000 |
+| hf-sglt2 | Recall | 1.000 | 0.154 | 1.000 |
+| hf-sglt2 | F1 | 1.000 | 0.267 | 1.000 |
+| hf-sglt2 | FNR | 0.000 | 0.846 | 0.000 |
+| hf-sglt2 | ECE | 0.085 | 0.098 | 0.080 |
+| ckd-sglt2 | Accuracy | 1.000 | 0.878 | 1.000 |
+| ckd-sglt2 | Precision | 1.000 | 0.500 | 1.000 |
+| ckd-sglt2 | Recall | 1.000 | 0.180 | 1.000 |
+| ckd-sglt2 | F1 | 1.000 | 0.265 | 1.000 |
+| ckd-sglt2 | FNR | 0.000 | 0.820 | 0.000 |
+| ckd-sglt2 | ECE | 0.090 | 0.031 | 0.090 |
+
+LLM here means extractor=`llm` + precise screening. It matches rule-based
+precise on this frozen set (accuracy 1.000, FNR 0.0; TP/TN 13/487 on HF,
+61/439 on CKD). Residual ECE is the fixed confidence schedule, not wrong
+labels. Heart-failure LLM ECE is 0.080 vs rule-based 0.085 because the
+model encoded the age range as one `between` predicate, which slightly
+changes the near-threshold confidence path.
 
 Accuracy on the template HF path looks fine (0.978) because almost everyone
 is truly ineligible. The equity-relevant number is FNR: **11 of 13** gold-
@@ -360,8 +388,9 @@ demo helpers, and a 25-row `evaluate_batch` smoke test. CI runs them on
 every push (`.github/workflows/tests.yml`).
 
 What this does **not** validate: clinician gold labels, more than two
-protocols, or the LLM extractor on the frozen hold-out. Development
-tuning (n = 100) is a prompt check, not the portfolio hold-out score.
+protocols, or cross-validated LLM performance. Development tuning
+(n = 100) remains a prompt check. The LLM hold-out column above is one
+score on the frozen 500, not a nested model-selection loop.
 
 ---
 
@@ -398,14 +427,11 @@ tuning (n = 100) is a prompt check, not the portfolio hold-out score.
 ## 9. What I'd still build next
 
 The evaluation contract is frozen. Do not relabel the hold-out set.
-Development LLM tuning (n = 100) is done; the hold-out is still unscored
-with the LLM.
+The LLM extractor has been scored **once** on the frozen 500.
 
-1. Score the LLM extractor **once** on the frozen 500-patient hold-out.
-   Add a third column to section 5: rule-based vs Claude vs (optional) a
-   second model. Do not relabel gold.
-2. Recalibrate `p_eligible` from the LLM's stated confidence, then re-plot
+1. Recalibrate `p_eligible` from the LLM's stated confidence, then re-plot
    ECE.
+2. Optional second-model column on the same frozen gold (do not relabel).
 3. Replace `agent/cli.py`'s regex router with a real tool-calling loop,
    keeping the `--approve` gate.
 

@@ -189,3 +189,15 @@ Age-band FNR gap: not computed (a group had fewer than 20 true-eligible patients
 | heart_failure | 19 | None | 481 | 0.8197 |
 
 See `docs/methods.md` for the generator, seeds, and limitations.
+
+## LLM extractor (single hold-out evaluation)
+
+Not cross-validation. Gold labels were read from `data/evaluation_gold_set.csv`
+and were not rewritten. One LLM extract per protocol, then precise screening
+of all 500 hold-out patients. JSON: `hf-sglt2_llm.json`, `ckd-sglt2_llm.json`.
+
+| protocol | n | accuracy | precision | recall | F1 | FNR | ECE | TP / FP / TN / FN |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| hf-sglt2 | 500 | 1.000 | 1.000 | 1.000 | 1.000 | 0.0 | 0.0797 | 13 / 0 / 487 / 0 |
+| ckd-sglt2 | 500 | 1.000 | 1.000 | 1.000 | 1.000 | 0.0 | 0.0897 | 61 / 0 / 439 / 0 |
+

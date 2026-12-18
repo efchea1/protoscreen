@@ -158,9 +158,11 @@ This path must be prompt-tuned only on the development split.
 LLM-extracted criteria, and reports accuracy / FNR / error patterns. It
 refuses hold-out ids and does not read `evaluation_gold_set.csv`.
 
-The committed hold-out report in `reports/` is still the rule-based /
-template comparison. Do not replace those figures with an LLM score
-until development tuning is done and the hold-out is scored once.
+The committed hold-out report in `reports/evaluation_report.md` remains
+the rule-based precise vs template comparison. A one-shot LLM score on
+the same frozen 500 lives in `reports/hf-sglt2_llm.json` and
+`reports/ckd-sglt2_llm.json` (`evaluation/score_llm_holdout.py`). That
+run does not rewrite gold labels and is not cross-validation.
 
 ## 5. Metrics
 

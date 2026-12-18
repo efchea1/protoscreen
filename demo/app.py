@@ -354,8 +354,8 @@ def _render_development_panel() -> None:
         st.caption(
             "LLM extractor vs gold on a **development** sample only "
             "(n = 100, seed 42, one extract per protocol). "
-            "**Not hold-out scores.** The frozen 500-patient set "
-            "(`SYN-03001`–`SYN-03500`) remains unscored with the LLM."
+            "**Not hold-out scores.** The frozen 500-patient LLM score "
+            "is a separate one-shot evaluation in README section 5."
         )
         table = pd.DataFrame(DEV_TUNING).rename(
             columns={

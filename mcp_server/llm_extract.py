@@ -7,8 +7,8 @@ text; a citation that cannot be found in the protocol is rejected.
 The rule-based extractor remains the default. This path is selected with
 `extractor='llm'` on the MCP tool or `python agent/cli.py --extractor llm`.
 
-Do not score the hold-out gold set with this extractor until it has been
-prompt-tuned on the development split only.
+Tune on the development split first, then score hold-out once
+(`evaluation/score_llm_holdout.py`). Do not relabel gold.
 """
 
 from __future__ import annotations
