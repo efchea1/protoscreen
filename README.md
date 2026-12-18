@@ -16,13 +16,42 @@ Repository: `protoscreen` · Synthetic patients only · Apache 2.0
 > prompt-tuning (`evaluation/tune_llm.py`, n = 100, seed 42) matched gold
 > on both protocols (accuracy 1.000, FNR 0.0). Those figures are **not**
 > hold-out scores. The 500-patient gold set remains unscored with the LLM.
-> A Streamlit demo (`streamlit run demo/app.py`) screens development patients
-> with the same tools. All patient data are **synthetic**. Not for clinical use.
+> A Streamlit demo screens development patients with the same tools — live at
+> [protoscreen.streamlit.app](https://protoscreen.streamlit.app), or locally
+> with `streamlit run demo/app.py`. All patient data are **synthetic**. Not
+> for clinical use.
 
 ProtoScreen is the patient-level counterpart to [LeftOut](https://github.com/efchea1/trial-eligibility-lens):
 LeftOut asks which groups trial rules shut out. ProtoScreen asks whether a
 screening pipeline applies those rules accurately, evenly, and with honest
 confidence.
+
+---
+
+## Live demo
+
+**[Open ProtoScreen on Streamlit Community Cloud](https://protoscreen.streamlit.app)**
+
+The app calls the same `extract_eligibility` and `screen_patient` tools as
+the MCP server. Pick a protocol, an extractor (rule-based, LLM, or
+side-by-side), and a synthetic development patient. Result cards show the
+decision, confidence, citations, and risk flags. A development-results
+panel reports the n = 100 LLM tuning numbers (labeled **not hold-out**).
+Committed hold-out FNR and reliability plots are shown for context; they
+are rule-based precise vs template, **not** LLM scores.
+
+The demo loads `SYN-00001`–`SYN-03000` only. It does not read
+`data/evaluation_gold_set.csv` and does not score the frozen 500.
+
+Rule-based screening works without a key. LLM extract and Compare mode
+need `ANTHROPIC_API_KEY` (Streamlit Cloud secret, or a local `.env`).
+All patient data are synthetic. Not for clinical use.
+
+Run it locally:
+
+```bash
+streamlit run demo/app.py
+```
 
 ---
 
@@ -89,10 +118,12 @@ error — on data that can be shared, which means synthetic data.
 9. **LLM extractor** (`mcp_server/llm_extract.py`): schema-constrained
    Anthropic call behind `extractor='llm'`. Citations that are not exact
    spans of the protocol are rejected. Default remains rule-based.
-10. **Streamlit demo** (`demo/app.py`): protocol / extractor / patient
-    selectors, result cards, rule-based vs LLM compare, development
-    tuning numbers, and the committed hold-out figures. Development
-    patients only.
+10. **Streamlit demo** (`demo/app.py`, live at
+    [protoscreen.streamlit.app](https://protoscreen.streamlit.app)):
+    protocol / extractor / patient selectors, Eligible/Ineligible result
+    cards, rule-based vs LLM compare, development-only LLM tuning numbers,
+    and the committed hold-out FNR and reliability figures. Development
+    patients only; the frozen 500 is not scored.
 
 LLM extraction (`mcp_server/llm_extract.py`) is available as
 `extractor='llm'`. The evaluation contract is frozen: the committed
@@ -144,30 +175,29 @@ evaluation suite, or the rule-based demo path.
 
 ### Demo
 
-Interactive Streamlit UI over the same `extract_eligibility` and
-`screen_patient` tools. Protocol, extractor (rule-based / LLM / compare),
-and a searchable development-patient dropdown. Result cards show the
-decision, confidence, citations, and risk flags. A development-results
-panel reports the n = 100 LLM tuning numbers; hold-out FNR and
-reliability figures are shown for context and are **not** LLM scores.
+Live: [https://protoscreen.streamlit.app](https://protoscreen.streamlit.app)
 
-The demo loads `SYN-00001`–`SYN-03000` only. It does not read
-`data/evaluation_gold_set.csv` and does not score the frozen 500.
+Local (development patients only):
 
 ```bash
 streamlit run demo/app.py
 ```
 
 Rule-based screening works offline. LLM extract and Compare mode need
-`ANTHROPIC_API_KEY` in `.env`.
+`ANTHROPIC_API_KEY`. See the [Live demo](#live-demo) section for what the
+app shows; it never scores the hold-out gold set.
 
 ### API keys
 
-The Anthropic key is used only when you pass `extractor='llm'`.
+The Anthropic key is used only for `extractor='llm'` (CLI, MCP, or the
+demo's LLM / Compare modes). Rule-based screening does not need it.
 
-- Put the real key in a `.env` file at the project root (`ANTHROPIC_API_KEY=...`).
-- **Never commit `.env`.** It is gitignored. `.dockerignore` also excludes it
-  so a local key cannot be baked into an image.
+- **Local:** put the real key in a `.env` file at the project root
+  (`ANTHROPIC_API_KEY=...`).
+- **Streamlit Community Cloud:** set `ANTHROPIC_API_KEY` in the app's
+  Secrets. Do not paste a key into the repo.
+- **Never commit `.env`.** It is gitignored. `.dockerignore` also excludes
+  it so a local key cannot be baked into an image.
 - `.env.example` is a template with empty placeholders only. Copy it to
   `.env`; do not paste a real key into `.env.example`.
 - The client reads the key from the environment at call time. It does not
@@ -323,9 +353,10 @@ same comparison on the committed 500.
 `python data/generate_synthetic_patients.py --check-only` regenerates the
 cohort in memory and asserts it equals the committed CSV.
 
-22 tests cover generation bounds, extractor citations, the EGFR trap,
-precise vs template screening, Wilson intervals, ECE, the LLM stub, the
-approval gate, and a 25-row `evaluate_batch` smoke test. CI runs them on
+The test suite covers generation bounds, extractor citations, the EGFR
+trap, precise vs template screening, Wilson intervals, ECE, the LLM path
+(mocked), the approval gate, development-only LLM tuning guards, the
+demo helpers, and a 25-row `evaluate_batch` smoke test. CI runs them on
 every push (`.github/workflows/tests.yml`).
 
 What this does **not** validate: clinician gold labels, more than two
@@ -375,8 +406,7 @@ with the LLM.
    second model. Do not relabel gold.
 2. Recalibrate `p_eligible` from the LLM's stated confidence, then re-plot
    ECE.
-3. Optional Amplify (or similar) hosting of `demo/app.py`.
-4. Replace `agent/cli.py`'s regex router with a real tool-calling loop,
+3. Replace `agent/cli.py`'s regex router with a real tool-calling loop,
    keeping the `--approve` gate.
 
 The LLM path lives in [`mcp_server/llm_extract.py`](mcp_server/llm_extract.py)
