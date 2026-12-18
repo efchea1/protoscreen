@@ -469,7 +469,7 @@ score on the frozen 500, not a nested model-selection loop.
   history, HIV, language, NYHA class, ejection fraction, or medications.
 - Disease models are race-blind, so race FNR gaps can only reflect
   screener error, not prevalence.
-- Two short original protocols, not ClinicalTrials.gov text.
+- Three short original protocols, not ClinicalTrials.gov text.
 - Gold labels are deterministic rules, not hand labels.
 - The template path is a designed baseline, so that equity and calibration
   are measurable before LLM extraction exists. It is not a published
