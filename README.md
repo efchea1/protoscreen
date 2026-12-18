@@ -316,6 +316,8 @@ mapping does not use hold-out labels at fit time.
 | "Greater than" also matched "greater than or equal to". | An inclusion of eGFR ≥ 30 would have emitted both `ge` and `gt`. | Skip `gt` / `lt` when the line already contains "or equal", `≥` or `>=`. |
 | A CKD *range* plus the words "chronic kidney disease" required the binary flag as well. | Gold uses eGFR 20–90 as the operational definition. Extractor+screen would have failed every `ckd = 0` patient in range. | If a line already has an eGFR predicate, do not also require `ckd = 1`. |
 | FNR plots drew groups with no gold-eligible patients as zero. | The "Other" race bar on CKD looked like FNR = 0. It was undefined (0 eligible). | Skip groups with `fnr is None`. |
+| Precise FNR plots looked empty when every subgroup was 0. | Race/age charts for precise mode were a blank axis, easy to read as “no data.” | Keep a visible 0.00 bar, plus a note that a flat line means perfect recall. |
+| Demo patient search missed valid development IDs. | Typing `SYN-00007` returned “No development patients match that search.” | Match exact and partial IDs (`00007`, `SYN-000`); keep the dropdown on `SYN-00001`–`SYN-03000`. |
 
 The precise screener's raw ECE is not near zero, because confidence is a
 schedule (0.93, or 0.72 near a threshold), not a probability model.
