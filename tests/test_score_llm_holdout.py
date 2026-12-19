@@ -72,3 +72,27 @@ def test_score_script_does_not_write_gold_or_frozen_report() -> None:
     assert "did not write reports/evaluation_report.md" in source
     assert "to_csv" not in source
     assert "GOLD_CSV.write" not in source
+
+
+def test_score_t2d_holdout_gold_on_the_fly(monkeypatch) -> None:
+    """t2d gold is labelled in memory; the frozen hf/ckd CSV is not rewritten."""
+    monkeypatch.setattr(
+        "mcp_server.tools.extract_protocol",
+        lambda protocol_id, extractor="rule_based": extract_rule_based(protocol_id),
+    )
+    gold_before = GOLD_CSV.read_bytes()
+    header = GOLD_CSV.read_text(encoding="utf-8").splitlines()[0]
+    assert "gold_eligible_t2d" not in header
+    assert "gold_eligible_hf" in header
+    report = score_protocol("t2d-sglt2")
+    assert report["protocol_id"] == "t2d-sglt2"
+    assert report["mode"] == "precise"
+    assert report["split"] == "holdout"
+    assert report["evaluation"] == "single_holdout"
+    assert report["gold_relabeled"] is False
+    assert report["n"] == 500
+    assert report["n_gold_eligible"] == 44
+    assert report["overall"]["tp"] == 44
+    assert report["overall"]["tn"] == 456
+    assert GOLD_CSV.read_bytes() == gold_before
+    assert "gold_eligible_t2d" not in GOLD_CSV.read_text(encoding="utf-8").splitlines()[0]
